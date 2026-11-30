@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 // The "are you allowed to see this" wrapper every Admin screen sits inside.
 //
 // This is UX, not security. RLS and the admin RPCs are the real gate — a
@@ -8,7 +9,8 @@
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { Screen } from '../../theme/components';
-import { colors, fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import { useIsAdmin } from './hooks';
 
 export function AdminGate({
@@ -21,6 +23,8 @@ export function AdminGate({
   back?: boolean;
   children: React.ReactNode;
 }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const { data: isAdmin, isLoading } = useIsAdmin();
 
@@ -47,24 +51,26 @@ export function AdminGate({
   );
 }
 
-const styles = StyleSheet.create({
-  content: {
-    paddingBottom: spacing.xl,
-  },
-  back: {
-    fontSize: fontSizes.md,
-    color: colors.brassDark,
-    fontWeight: fontWeights.medium,
-    marginBottom: spacing.sm,
-  },
-  title: {
-    fontSize: fontSizes.xl,
-    fontWeight: fontWeights.bold,
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  notAuthorized: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    content: {
+      paddingBottom: spacing.xl,
+    },
+    back: {
+      fontSize: fontSizes.md,
+      color: colors.brassDark,
+      fontWeight: fontWeights.medium,
+      marginBottom: spacing.sm,
+    },
+    title: {
+      fontSize: fontSizes.xl,
+      fontWeight: fontWeights.bold,
+      color: colors.textPrimary,
+      marginBottom: spacing.md,
+    },
+    notAuthorized: {
+      fontSize: fontSizes.md,
+      color: colors.textSecondary,
+    },
+  });
+}

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 // Event moderation: the pending queue, then the approved events whose
 // contests need managing. Lifted wholesale from the old /profile/admin screen.
 
@@ -6,9 +7,12 @@ import { AdminGate } from '../../../features/admin/AdminGate';
 import { ApprovedEventCard } from '../../../features/admin/ApprovedEventCard';
 import { PendingEventCard } from '../../../features/admin/PendingEventCard';
 import { useAdminApprovedEvents, useAdminPendingEvents } from '../../../features/admin/hooks';
-import { colors, fontSizes, fontWeights, spacing } from '../../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../../theme/adminColors';
 
 export default function AdminEventsScreen() {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: pendingEvents, isLoading: pendingLoading } = useAdminPendingEvents();
   const { data: approvedEvents, isLoading: approvedLoading } = useAdminApprovedEvents();
 
@@ -35,16 +39,18 @@ export default function AdminEventsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: fontSizes.lg,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  status: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    sectionTitle: {
+      fontSize: fontSizes.lg,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+      marginTop: spacing.lg,
+      marginBottom: spacing.sm,
+    },
+    status: {
+      fontSize: fontSizes.md,
+      color: colors.textSecondary,
+    },
+  });
+}

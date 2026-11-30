@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 // Admin view of every invite in the system: who minted it, whether it landed.
 //
 // Reads through the invites_admin_select policy, so the same fetchAllInvites()
@@ -7,7 +8,8 @@
 // function (my_invites_remaining() returns -1 for them).
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card } from '../../theme/components';
-import { colors, fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { InviteRow } from '../invites/api';
 import { useAllInvites, useCreateInvite, useDeleteInvite } from '../invites/hooks';
 import { shareInvite } from '../invites/inviteLink';
@@ -46,6 +48,8 @@ function DeleteInviteButton({ invite }: { invite: InviteRow }) {
 }
 
 export function InvitesPanel() {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: invites, isLoading } = useAllInvites();
   const createInvite = useCreateInvite();
 
@@ -104,49 +108,51 @@ export function InvitesPanel() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.sm,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  summary: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.medium,
-    color: colors.textPrimary,
-    flexShrink: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  rowMain: { flexShrink: 1 },
-  rowActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  code: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-    letterSpacing: 1.5,
-  },
-  meta: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-  },
-  status: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-  },
-  error: {
-    fontSize: fontSizes.sm,
-    color: colors.red,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    card: {
+      gap: spacing.sm,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    summary: {
+      fontSize: fontSizes.md,
+      fontWeight: fontWeights.medium,
+      color: colors.textPrimary,
+      flexShrink: 1,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+      paddingTop: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    rowMain: { flexShrink: 1 },
+    rowActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    code: {
+      fontSize: fontSizes.md,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+      letterSpacing: 1.5,
+    },
+    meta: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+    },
+    status: {
+      fontSize: fontSizes.md,
+      color: colors.textSecondary,
+    },
+    error: {
+      fontSize: fontSizes.sm,
+      color: colors.red,
+    },
+  });
+}

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 // Admin landing: the state of the house, then a way into each area.
 //
 // The counts aren't decoration — they're the reason to open this tab at all.
@@ -9,9 +10,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AdminGate } from '../../../features/admin/AdminGate';
 import { useAdminOverview } from '../../../features/admin/hooks';
 import { Card } from '../../../theme/components';
-import { colors, fontSizes, fontWeights, spacing } from '../../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../../theme/adminColors';
 
 function Stat({ value, label }: { value: number | string; label: string }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -25,6 +29,8 @@ function Stat({ value, label }: { value: number | string; label: string }) {
 // INLINE, so the label and its detail ran together on one line ("EventsNothing
 // waiting"). A View gives them back their block layout on every platform.
 function MenuRow({ href, label, detail }: { href: string; label: string; detail: string }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   return (
     <Pressable onPress={() => router.push(href)} accessibilityRole="link" style={styles.menuRow}>
@@ -35,6 +41,8 @@ function MenuRow({ href, label, detail }: { href: string; label: string; detail:
 }
 
 export default function AdminHomeScreen() {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: overview, isLoading } = useAdminOverview();
 
   const pending = overview?.pending_events ?? 0;
@@ -83,46 +91,48 @@ export default function AdminHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  statsCard: {
-    marginBottom: spacing.lg,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: spacing.md,
-  },
-  stat: {
-    minWidth: '33%',
-    flexGrow: 1,
-  },
-  statValue: {
-    fontSize: fontSizes.xl,
-    fontWeight: fontWeights.bold,
-    color: colors.textPrimary,
-  },
-  statLabel: {
-    fontSize: fontSizes.xs,
-    color: colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  menuRow: {
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    gap: spacing.xs,
-  },
-  menuLabel: {
-    fontSize: fontSizes.lg,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-  },
-  menuDetail: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-  },
-  status: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    statsCard: {
+      marginBottom: spacing.lg,
+    },
+    statsGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: spacing.md,
+    },
+    stat: {
+      minWidth: '33%',
+      flexGrow: 1,
+    },
+    statValue: {
+      fontSize: fontSizes.xl,
+      fontWeight: fontWeights.bold,
+      color: colors.textPrimary,
+    },
+    statLabel: {
+      fontSize: fontSizes.xs,
+      color: colors.textSecondary,
+      textTransform: 'uppercase',
+    },
+    menuRow: {
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      gap: spacing.xs,
+    },
+    menuLabel: {
+      fontSize: fontSizes.lg,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+    },
+    menuDetail: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+    },
+    status: {
+      fontSize: fontSizes.md,
+      color: colors.textSecondary,
+    },
+  });
+}

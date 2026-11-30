@@ -17,7 +17,8 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, TextField } from '../../theme/components';
-import { colors, fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { RosterRow } from './api';
 import {
   useAdminDancerContacts,
@@ -74,6 +75,8 @@ function howTheyGotIn(dancer: RosterRow): string {
 }
 
 function Field({ label, value }: { label: string; value: string }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -105,6 +108,8 @@ function ContactList({ profileId, enabled }: { profileId: string; enabled: boole
 }
 
 function QuotaControl({ dancer }: { dancer: RosterRow }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const setQuota = useSetInviteQuota();
   const [error, setError] = useState<string | null>(null);
 
@@ -154,6 +159,8 @@ function QuotaControl({ dancer }: { dancer: RosterRow }) {
 }
 
 function DancerCard({ dancer }: { dancer: RosterRow }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const setSuspended = useSetSuspended();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
@@ -250,6 +257,8 @@ function DancerCard({ dancer }: { dancer: RosterRow }) {
 }
 
 export function DancerRoster() {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: dancers, isLoading, isError } = useAdminRoster();
   const [query, setQuery] = useState('');
 
@@ -302,103 +311,105 @@ export function DancerRoster() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginBottom: spacing.md,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  name: {
-    fontSize: fontSizes.lg,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-  },
-  badge: {
-    fontSize: fontSizes.xs,
-    fontWeight: fontWeights.semibold,
-    color: colors.red,
-    textTransform: 'uppercase',
-  },
-  mutedBadge: {
-    fontSize: fontSizes.xs,
-    fontWeight: fontWeights.semibold,
-    color: colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  testBadge: {
-    fontSize: fontSizes.xs,
-    fontWeight: fontWeights.semibold,
-    color: colors.brassDark,
-    textTransform: 'uppercase',
-  },
-  meta: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-  disclosure: {
-    fontSize: fontSizes.sm,
-    color: colors.brassDark,
-    marginTop: spacing.sm,
-  },
-  details: {
-    marginTop: spacing.sm,
-    gap: spacing.xs,
-  },
-  field: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  fieldLabel: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-  },
-  fieldValue: {
-    fontSize: fontSizes.sm,
-    color: colors.textPrimary,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  quotaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  rowMain: { flexShrink: 1 },
-  stepper: { flexDirection: 'row', gap: spacing.xs },
-  groupTitle: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
-    color: colors.textSecondary,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  confirmText: {
-    fontSize: fontSizes.sm,
-    color: colors.textPrimary,
-  },
-  status: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-  },
-  errorText: {
-    color: colors.red,
-    fontSize: fontSizes.xs,
-    marginTop: spacing.sm,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    card: {
+      marginBottom: spacing.md,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    name: {
+      fontSize: fontSizes.lg,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+    },
+    badge: {
+      fontSize: fontSizes.xs,
+      fontWeight: fontWeights.semibold,
+      color: colors.red,
+      textTransform: 'uppercase',
+    },
+    mutedBadge: {
+      fontSize: fontSizes.xs,
+      fontWeight: fontWeights.semibold,
+      color: colors.textSecondary,
+      textTransform: 'uppercase',
+    },
+    testBadge: {
+      fontSize: fontSizes.xs,
+      fontWeight: fontWeights.semibold,
+      color: colors.brassDark,
+      textTransform: 'uppercase',
+    },
+    meta: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+      marginTop: spacing.xs,
+    },
+    disclosure: {
+      fontSize: fontSizes.sm,
+      color: colors.brassDark,
+      marginTop: spacing.sm,
+    },
+    details: {
+      marginTop: spacing.sm,
+      gap: spacing.xs,
+    },
+    field: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    fieldLabel: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+    },
+    fieldValue: {
+      fontSize: fontSizes.sm,
+      color: colors.textPrimary,
+      flexShrink: 1,
+      textAlign: 'right',
+    },
+    quotaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    rowMain: { flexShrink: 1 },
+    stepper: { flexDirection: 'row', gap: spacing.xs },
+    groupTitle: {
+      fontSize: fontSizes.md,
+      fontWeight: fontWeights.semibold,
+      color: colors.textSecondary,
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      alignItems: 'center',
+      marginTop: spacing.md,
+    },
+    confirmText: {
+      fontSize: fontSizes.sm,
+      color: colors.textPrimary,
+    },
+    status: {
+      fontSize: fontSizes.md,
+      color: colors.textSecondary,
+    },
+    errorText: {
+      color: colors.red,
+      fontSize: fontSizes.xs,
+      marginTop: spacing.sm,
+    },
+  });
+}

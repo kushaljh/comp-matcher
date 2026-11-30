@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../theme/components';
-import { colors, fontSizes, fontWeights, radii, spacing } from '../../theme/tokens';
+import { fontSizes, fontWeights, radii, spacing } from '../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { Enums } from '../../lib/database.types';
 import { SCRAPE_CONTESTS_ENDPOINT } from './scrapeConfig';
 
@@ -32,6 +33,8 @@ type ScanContestsSectionProps = {
 // "Scan site for contests" button + suggestion list. The scraper only ever
 // SUGGESTS — nothing is written until the admin reviews and taps Add.
 export function ScanContestsSection({ websiteUrl, onPick }: ScanContestsSectionProps) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [suggestions, setSuggestions] = useState<ContestSuggestion[] | null>(null);
   const scanMutation = useMutation({
     mutationFn: () => scrapeContests(websiteUrl),
@@ -93,46 +96,48 @@ export function ScanContestsSection({ websiteUrl, onPick }: ScanContestsSectionP
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    marginTop: spacing.sm,
-    gap: spacing.xs,
-  },
-  errorText: {
-    color: colors.red,
-    fontSize: fontSizes.xs,
-  },
-  emptyText: {
-    color: colors.textSecondary,
-    fontSize: fontSizes.xs,
-  },
-  list: {
-    gap: spacing.xs,
-  },
-  listLabel: {
-    fontSize: fontSizes.xs,
-    fontWeight: fontWeights.medium,
-    color: colors.textSecondary,
-  },
-  pickable: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    backgroundColor: colors.creamDark,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
-  suggestionRow: {
-    gap: 2,
-  },
-  suggestionName: {
-    fontSize: fontSizes.sm,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-  },
-  suggestionDivisions: {
-    fontSize: fontSizes.xs,
-    color: colors.textSecondary,
-    textTransform: 'capitalize',
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    wrap: {
+      marginTop: spacing.sm,
+      gap: spacing.xs,
+    },
+    errorText: {
+      color: colors.red,
+      fontSize: fontSizes.xs,
+    },
+    emptyText: {
+      color: colors.textSecondary,
+      fontSize: fontSizes.xs,
+    },
+    list: {
+      gap: spacing.xs,
+    },
+    listLabel: {
+      fontSize: fontSizes.xs,
+      fontWeight: fontWeights.medium,
+      color: colors.textSecondary,
+    },
+    pickable: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radii.md,
+      backgroundColor: colors.creamDark,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.sm,
+    },
+    suggestionRow: {
+      gap: 2,
+    },
+    suggestionName: {
+      fontSize: fontSizes.sm,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+    },
+    suggestionDivisions: {
+      fontSize: fontSizes.xs,
+      color: colors.textSecondary,
+      textTransform: 'capitalize',
+    },
+  });
+}

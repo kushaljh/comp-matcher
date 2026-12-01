@@ -17,6 +17,7 @@ export function ProfilePhotoTile({
   uri,
   initial,
   busy = false,
+  decorative = false,
   onPress,
 }: {
   /** Local file or signed URL. Null shows the initial instead. */
@@ -25,6 +26,12 @@ export function ProfilePhotoTile({
   initial: string;
   /** Uploading: shows a spinner and ignores taps. */
   busy?: boolean;
+  /**
+   * The screen already has its own labelled "Choose / Change photo" control
+   * beside the tile. The tile stays tappable, but screen readers and keyboard
+   * focus skip it, so there aren't two identical controls in a row.
+   */
+  decorative?: boolean;
   onPress: () => void;
 }) {
   const { colors, fonts, fs } = useTheme();
@@ -33,8 +40,15 @@ export function ProfilePhotoTile({
     <Pressable
       onPress={onPress}
       disabled={busy}
-      accessibilityRole="button"
-      accessibilityLabel={uri ? 'Change photo' : 'Choose photo'}
+      {...(decorative
+        ? {
+            accessible: false,
+            focusable: false,
+            'aria-hidden': true,
+            importantForAccessibility: 'no-hide-descendants' as const,
+            accessibilityElementsHidden: true,
+          }
+        : { accessibilityRole: 'button' as const, accessibilityLabel: uri ? 'Change photo' : 'Choose photo' })}
     >
       <View style={[styles.tile, { borderColor: colors.brass }]}>
         {uri ? (

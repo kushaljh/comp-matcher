@@ -303,7 +303,7 @@ export default function OnboardingScreen() {
         <Card style={styles.card} onLayout={recordSection('photo')}>
           <Text style={sectionLabel}>Photo</Text>
           <View style={styles.photoRow}>
-            <ProfilePhotoTile uri={photoUri} initial={displayName} onPress={handlePickPhoto} />
+            <ProfilePhotoTile uri={photoUri} initial={displayName} onPress={handlePickPhoto} decorative />
             <Button title={photoUri ? 'Change photo' : 'Choose photo'} variant="secondary" onPress={handlePickPhoto} />
           </View>
           {photoError ? (
@@ -368,6 +368,7 @@ export default function OnboardingScreen() {
                   onChangeText={(handle) => changeContactHandle(index, handle)}
                   onBlur={() => updateContact(index, { touched: true })}
                   placeholder="Handle, number, or address"
+                  accessibilityLabel={`Contact ${index + 1}, ${PLATFORM_LABELS[contact.platform]}`}
                   style={styles.flexInput}
                   {...contactFieldProps(contact.platform)}
                 />

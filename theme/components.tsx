@@ -80,6 +80,10 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
+      // Without these a Button was announced as plain text, not a control.
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.button,
         { borderRadius: radii.pill },
@@ -135,10 +139,19 @@ export function TextField({ label, error, style, ...rest }: TextFieldProps) {
           style,
         ]}
         placeholderTextColor={colors.ink2}
+        // The label above is plain Text, which screen readers (and web's
+        // getByLabel) don't tie to the input, so name the input with it.
+        // A caller's own accessibilityLabel still wins (unlabelled fields
+        // such as contact rows pass one). The error rides along as the hint.
+        accessibilityLabel={label}
+        accessibilityHint={error}
         {...rest}
       />
       {error ? (
-        <Text style={[styles.errorText, { color: colors.red, fontFamily: fonts.body, fontSize: fs(12) }]}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.errorText, { color: colors.red, fontFamily: fonts.body, fontSize: fs(12) }]}
+        >
           {error}
         </Text>
       ) : null}

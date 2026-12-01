@@ -19,10 +19,6 @@ function toEntry(form: FormState) {
   };
 }
 
-function isValid(form: FormState) {
-  return historyRowProblems(form).length === 0;
-}
-
 function HistoryForm({
   initial,
   onSubmit,
@@ -36,6 +32,10 @@ function HistoryForm({
 }) {
   const { colors, fonts, fs, radii } = useTheme();
   const [form, setForm] = useState(initial);
+  // Save stays pressable; pressing it with something missing says what,
+  // instead of the old silently-disabled button (onboarding does the same).
+  const [tried, setTried] = useState(false);
+  const problems = historyRowProblems(form);
 
   return (
     <View style={[styles.form, { backgroundColor: colors.fieldBg, borderRadius: radii.rSm }]}>
@@ -61,15 +61,24 @@ function HistoryForm({
         onChangeText={(v) => setForm({ ...form, placement: v })}
         placeholder="e.g. 1st, Finalist"
       />
+      {tried && problems.length > 0 ? (
+        <Text accessibilityRole="alert" style={{ fontFamily: fonts.body, fontSize: fs(13), color: colors.red }}>
+          {problems[0].charAt(0).toUpperCase() + problems.join(', ').slice(1)}.
+        </Text>
+      ) : null}
       <View style={styles.formActions}>
         <Pressable
           style={[
             styles.smallButton,
             { borderColor: colors.brass, borderRadius: radii.pill },
-            !isValid(form) && styles.smallButtonDisabled,
           ]}
-          disabled={!isValid(form)}
-          onPress={() => onSubmit(form)}
+          onPress={() => {
+            if (problems.length > 0) {
+              setTried(true);
+              return;
+            }
+            onSubmit(form);
+          }}
         >
           <Text style={{ fontFamily: fonts.condensedSemi, fontSize: fs(11.5), letterSpacing: 1, textTransform: 'uppercase', color: colors.brass }}>
             {submitLabel}
@@ -226,8 +235,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderWidth: 1,
-  },
-  smallButtonDisabled: {
-    opacity: 0.5,
   },
 });

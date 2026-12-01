@@ -189,6 +189,7 @@ export function ContactsSection({ profileId }: { profileId: string | undefined }
                 onChangeText={changeEditHandle}
                 onBlur={blurEditHandle}
                 autoFocus
+                accessibilityLabel={`${PLATFORM_LABELS[contact.platform]} contact`}
                 {...contactFieldProps(contact.platform)}
               />
               <Pressable style={styles.smallButton} onPress={saveEdit}>
@@ -262,6 +263,7 @@ export function ContactsSection({ profileId }: { profileId: string | undefined }
               <TextField
                 style={styles.editInput}
                 placeholder="Handle / number / address"
+                accessibilityLabel={`New ${PLATFORM_LABELS[newPlatform]} contact`}
                 value={newHandle}
                 onChangeText={changeNewHandle}
                 onBlur={blurNewHandle}

@@ -162,10 +162,16 @@ export default function ProfileScreen() {
               initial={profile.display_name}
               busy={uploadPhoto.isPending}
               onPress={pickPhoto}
+              decorative
             />
             <View style={styles.photoText}>
               <Text style={monoLabel}>Portrait</Text>
-              <Pressable onPress={pickPhoto} disabled={uploadPhoto.isPending} style={{ marginTop: 6 }}>
+              <Pressable
+                onPress={pickPhoto}
+                disabled={uploadPhoto.isPending}
+                accessibilityRole="button"
+                style={{ marginTop: 6 }}
+              >
                 <Text
                   style={{
                     fontFamily: fonts.condensedSemi,

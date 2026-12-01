@@ -14,6 +14,7 @@ import { useSession } from '../../../features/auth/SessionProvider';
 import { InvitesSection } from '../../../features/invites/InvitesSection';
 import { confirmAsync } from '../../../features/profile/confirm';
 import { useDeleteAccount, useSignOut } from '../../../features/profile/hooks';
+import { userMessage } from '../../../features/shared/userMessage';
 
 const MODE_OPTIONS: { label: string; value: ThemeMode }[] = [
   { label: 'Light', value: 'light' },
@@ -277,9 +278,7 @@ export default function SettingsScreen() {
             </Pressable>
             {deleteAccount.isError ? (
               <Text style={{ fontFamily: fonts.body, fontSize: fs(13), color: colors.red }}>
-                {deleteAccount.error instanceof Error
-                  ? deleteAccount.error.message
-                  : 'Could not delete your account.'}
+                {userMessage(deleteAccount.error, 'Could not delete your account.')}
               </Text>
             ) : null}
           </View>

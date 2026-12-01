@@ -23,6 +23,7 @@ import {
   useOtherEntry,
   useOtherHistory,
 } from '../../../features/matches/hooks';
+import { userMessage } from '../../../features/shared/userMessage';
 
 const DIVISION_LABELS: Record<string, string> = {
   novice: 'Novice',
@@ -74,7 +75,7 @@ export default function MatchDetailScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          {error instanceof Error ? error.message : 'Match not found.'}
+          {userMessage(error, 'Match not found.')}
         </Text>
       </Screen>
     );

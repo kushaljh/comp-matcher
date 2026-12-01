@@ -15,6 +15,7 @@
 // no separate compression step here.
 
 import type { ImagePickerAsset } from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 export const MIN_PHOTO_SIDE = 400;
 export const MAX_PHOTO_MB = 15;
@@ -38,3 +39,57 @@ export function pickedPhotoError(asset: ImagePickerAsset): string | null {
 
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// Keeping hold of a picked photo until it is uploaded.
+//
+// On web, expo-image-picker returns a `blob:` URL that still points at the
+// ORIGINAL file on the device; the bytes aren't read until something fetches
+// it. Onboarding only uploads at Finish, often minutes later. On Android
+// Chrome, a photo picked from Google Photos or another provider can stop
+// being readable in that time, and reading it then fails with a bare
+// "TypeError: Failed to fetch" — before any request leaves the device. The
+// preview keeps showing it, because the image was already decoded for
+// display. Dancers saw "Failed to fetch" under Finish with no way forward.
+//
+// So every picker copies the bytes into memory the moment the photo is
+// picked, and uploads read from that copy. Native file:// URIs don't go
+// stale this way, so they pass through untouched.
+// ---------------------------------------------------------------------------
+
+
+export class PhotoReadError extends Error {
+  constructor() {
+    super("We couldn't read that photo from your device. Please choose it again.");
+    this.name = 'PhotoReadError';
+  }
+}
+
+/**
+ * A URI for the picked photo that stays readable until upload. Call it right
+ * after picking. Throws PhotoReadError if the photo can't be read even now.
+ */
+export async function keepPickedPhoto(asset: ImagePickerAsset): Promise<string> {
+  if (Platform.OS !== 'web') return asset.uri;
+  try {
+    const source: Blob = asset.file ?? (await (await fetch(asset.uri)).blob());
+    const bytes = await source.arrayBuffer();
+    const copy = new Blob([bytes], { type: asset.mimeType || source.type || 'image/jpeg' });
+    URL.revokeObjectURL(asset.uri);
+    return URL.createObjectURL(copy);
+  } catch {
+    throw new PhotoReadError();
+  }
+}
+
+/** The photo's bytes, for upload. A failed read becomes a PhotoReadError. */
+export async function readLocalPhotoBytes(uri: string): Promise<ArrayBuffer> {
+  try {
+    const response = await fetch(uri);
+    return await response.arrayBuffer();
+  } catch {
+    throw new PhotoReadError();
+  }
+}
+
+export { isNetworkFailure } from './userMessage';

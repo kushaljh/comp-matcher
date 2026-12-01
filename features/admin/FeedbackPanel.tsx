@@ -12,6 +12,7 @@ import { fontSizes, fontWeights, spacing } from '../../theme/tokens';
 import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { FeedbackRow } from './api';
 import { useAdminFeedback, useSetFeedbackStatus } from './hooks';
+import { userMessage } from '../shared/userMessage';
 
 const CATEGORY_LABELS: Record<string, string> = {
   bug: 'Bug',
@@ -50,7 +51,7 @@ function FeedbackCard({ item }: { item: FeedbackRow }) {
       </View>
       {setStatus.isError ? (
         <Text style={styles.error}>
-          {setStatus.error instanceof Error ? setStatus.error.message : 'Could not update this note.'}
+          {userMessage(setStatus.error, 'Could not update this note.')}
         </Text>
       ) : null}
     </Card>

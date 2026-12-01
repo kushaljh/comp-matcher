@@ -9,6 +9,7 @@ import { formatDateRange } from '../events/format';
 import type { ContestRow, EventRow } from './api';
 import { useAddContest, useAdminContestsForEvent, useDeleteContest } from './hooks';
 import { ScanContestsSection } from './ScanContests';
+import { userMessage } from '../shared/userMessage';
 
 const DIVISIONS = Constants.public.Enums.division;
 
@@ -27,7 +28,7 @@ function ContestRowItem({ contest, eventId }: { contest: ContestRow; eventId: st
       await deleteMutation.mutateAsync(contest.id);
       setConfirmingDelete(false);
     } catch (err: any) {
-      setError(err?.message ?? 'Could not delete this contest.');
+      setError(userMessage(err, 'Could not delete this contest.'));
       setConfirmingDelete(false);
     }
   }
@@ -94,7 +95,7 @@ export function ApprovedEventCard({ event }: { event: EventRow }) {
       setDivisions([]);
       setAdding(false);
     } catch (err: any) {
-      setError(err?.message ?? 'Could not add this contest.');
+      setError(userMessage(err, 'Could not add this contest.'));
     }
   }
 

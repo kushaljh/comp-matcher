@@ -28,7 +28,11 @@ import {
 import { historyRowProblems } from '../../../features/profile/historyValidation';
 import { ValuesField } from '../../../features/auth/ValuesField';
 import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
-import { pickedPhotoError } from '../../../features/shared/photoChecks';
+import {
+  keepPickedPhoto,
+  PhotoReadError,
+  pickedPhotoError,
+} from '../../../features/shared/photoChecks';
 import { CardPreview } from '../../../features/swipe/CardPreview';
 import { useSession } from '../../../features/auth/SessionProvider';
 import { hasProfileQueryKey } from '../../../features/auth/useHasProfile';
@@ -36,6 +40,7 @@ import { useInviterName } from '../../../features/auth/useInviterName';
 import { Button, Card, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { radii, spacing } from '../../../theme/tokens';
+import { userMessage } from '../../../features/shared/userMessage';
 
 // `touched` rides on the row rather than in a parallel array so that removing a
 // contact can't leave the flags pointing at the wrong rows.
@@ -134,7 +139,13 @@ export default function OnboardingScreen() {
       setPhotoError(problem);
       return;
     }
-    setPhotoUri(result.assets[0].uri);
+    try {
+      // Copied into memory now: the upload only happens at Finish, and on
+      // Android Chrome the original file can stop being readable by then.
+      setPhotoUri(await keepPickedPhoto(result.assets[0]));
+    } catch (err) {
+      setPhotoError(userMessage(err, "We couldn't read that photo. Please choose another."));
+    }
   }
 
   function updateContact(index: number, patch: Partial<ContactDraft>) {
@@ -274,7 +285,16 @@ export default function OnboardingScreen() {
       queryClient.setQueryData(hasProfileQueryKey(session.user.id), true);
       router.replace('/(tabs)/swipe');
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      if (err instanceof PhotoReadError) {
+        // The photo can't be read any more: clear it, so the photo section
+        // asks for it again and the Finish list includes it.
+        setPhotoUri(null);
+        setPhotoError(err.message);
+        setShowErrors(true);
+        setSubmitError(err.message);
+      } else {
+        setSubmitError(userMessage(err));
+      }
     } finally {
       setSubmitting(false);
     }

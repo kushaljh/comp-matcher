@@ -1,6 +1,7 @@
 // Data access for the Profile feature: my profile, contacts, competition
 // history, and my contest entries, plus account actions (sign out / delete).
 import { supabase } from '../../lib/supabase';
+import { readLocalPhotoBytes } from '../shared/photoChecks';
 import type { Enums, Tables } from '../../lib/database.types';
 
 export type Profile = Tables<'profiles'>;
@@ -68,8 +69,7 @@ export async function updateProfile(
 // permanent fetchable address. Rendering goes through
 // features/shared/photo.ts's signing hook.
 export async function uploadProfilePhoto(userId: string, localUri: string): Promise<string> {
-  const response = await fetch(localUri);
-  const arrayBuffer = await response.arrayBuffer();
+  const arrayBuffer = await readLocalPhotoBytes(localUri);
   const path = `${userId}/avatar-${Date.now()}.jpg`;
 
   const { error: uploadError } = await supabase.storage

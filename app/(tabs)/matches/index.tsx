@@ -8,6 +8,7 @@ import { TestPill } from '../../../features/shared/TestPill';
 import { formatRelativeTime } from '../../../features/matches/format';
 import { useMatches } from '../../../features/matches/hooks';
 import type { MatchListItem } from '../../../features/matches/api';
+import { userMessage } from '../../../features/shared/userMessage';
 
 type EventGroup = {
   eventId: string;
@@ -59,7 +60,7 @@ export default function MatchesScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          {error instanceof Error ? error.message : 'Could not load matches.'}
+          {userMessage(error, 'Could not load matches.')}
         </Text>
       </Screen>
     );

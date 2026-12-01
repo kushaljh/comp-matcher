@@ -2,6 +2,7 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { signUpWithEmail } from '../../features/auth/api';
+import { authErrorMessage } from '../../features/auth/authErrorMessage';
 import { Button, Screen, TextField } from '../../theme/components';
 import { useTheme } from '../../theme/ThemeProvider';
 
@@ -19,10 +20,17 @@ export default function SignUpScreen() {
 
   async function handleSignUp() {
     setError(null);
+    if (!inviteCode.trim()) {
+      setError('Enter the invite code a member shared with you.');
+      return;
+    }
     setLoading(true);
-    // A bad code is rejected by the before_user_created hook, so its message
-    // arrives through the normal signUpError path below — no auth user is
-    // created in the meantime.
+    // A bad code is meant to be refused by the before_user_created hook
+    // (hook_require_invite) with a readable 403, which passes straight
+    // through. If the hook isn't switched on in Supabase Auth, the same code
+    // is refused later by the signup trigger instead, and that arrives as an
+    // opaque 500 — so the fallback names the invite code, the usual cause.
+    // Either way no auth user is created.
     const { data, error: signUpError } = await signUpWithEmail(
       email.trim(),
       password,
@@ -30,7 +38,12 @@ export default function SignUpScreen() {
     );
     setLoading(false);
     if (signUpError) {
-      setError(signUpError.message);
+      setError(
+        authErrorMessage(
+          signUpError,
+          "We couldn't create your account. Check your invite code: it may be mistyped or already used. If it still fails, ask the member who invited you for a new one."
+        )
+      );
       return;
     }
     if (!data.session) {

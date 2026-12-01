@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { updatePassword } from '../../features/auth/api';
+import { authErrorMessage } from '../../features/auth/authErrorMessage';
 import { useSession } from '../../features/auth/SessionProvider';
 import { Button, Screen, TextField } from '../../theme/components';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -36,7 +37,7 @@ export default function ResetPasswordScreen() {
     const { error: updateError } = await updatePassword(password);
     setLoading(false);
     if (updateError) {
-      setError(updateError.message);
+      setError(authErrorMessage(updateError, "Couldn't save your new password just now. Please try again in a moment."));
       return;
     }
     // Clearing the flag is what releases AuthGate to route normally again —

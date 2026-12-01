@@ -29,7 +29,7 @@
 import { useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { colors } from '../../theme/tokens';
+import { useTheme } from '../../theme/ThemeProvider';
 import { useSession } from './SessionProvider';
 import { SuspendedScreen } from './SuspendedScreen';
 import { useAmSuspended } from './useAmSuspended';
@@ -37,6 +37,7 @@ import { useHasMembership } from './useHasMembership';
 import { useHasProfile } from './useHasProfile';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
   const { session, initializing, recovering } = useSession();
   const segments = useSegments();
   const router = useRouter();
@@ -112,7 +113,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   ]);
 
   if (loading) {
-    return <View style={{ flex: 1, backgroundColor: colors.cream }} />;
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   }
 
   // Rendered in place of the app rather than routed to: there is no suspended

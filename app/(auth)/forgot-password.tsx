@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { requestPasswordReset } from '../../features/auth/api';
+import { authErrorMessage } from '../../features/auth/authErrorMessage';
 import { Button, Screen, TextField } from '../../theme/components';
 import { useTheme } from '../../theme/ThemeProvider';
 
@@ -18,7 +19,7 @@ export default function ForgotPasswordScreen() {
     const { error: resetError } = await requestPasswordReset(email.trim());
     setLoading(false);
     if (resetError) {
-      setError(resetError.message);
+      setError(authErrorMessage(resetError, "Couldn't send the reset email just now. Please try again in a moment."));
       return;
     }
     setSent(true);

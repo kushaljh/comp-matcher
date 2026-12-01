@@ -1,5 +1,5 @@
 // ============================================================================
-// Comp Matcher — test fixtures
+// Dance Matchr — test fixtures
 // ----------------------------------------------------------------------------
 // Creates 4 confirmed test users with profiles, contacts, competition history,
 // and contest entries. Idempotent: users are looked up by email and profiles/

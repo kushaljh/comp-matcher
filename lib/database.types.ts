@@ -1,4 +1,4 @@
-// Database types for the Comp Matcher schema.
+// Database types for the Dance Matchr schema.
 //
 // NOTE: hand-transcribed from supabase/migrations/20260727120000_schema.sql
 // (+ functions migrations) in the exact shape `supabase gen types typescript`

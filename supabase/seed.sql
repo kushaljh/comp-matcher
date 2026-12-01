@@ -1,5 +1,5 @@
 -- ============================================================================
--- Comp Matcher — Seed data (3 approved events + their contests)
+-- Dance Matchr — Seed data (3 approved events + their contests)
 -- ============================================================================
 -- Fixed UUIDs so fixtures (scripts/create-fixtures.mjs) and tests can reference
 -- rows deterministically. Idempotent via ON CONFLICT DO NOTHING.

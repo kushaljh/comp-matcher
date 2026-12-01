@@ -99,7 +99,7 @@ export default function SignUpScreen() {
             textAlign: 'center',
           }}
         >
-          Comp Matcher is invite only. Enter the code a member shared with you.
+          Dance Matchr is invite only. Enter the code a member shared with you.
         </Text>
         <TextField
           label="Invite code"

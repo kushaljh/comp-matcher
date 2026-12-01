@@ -1,5 +1,5 @@
 // ============================================================================
-// Comp Matcher — GET /api/scrape-contests?url=<event website>
+// Dance Matchr — GET /api/scrape-contests?url=<event website>
 // ----------------------------------------------------------------------------
 // Vercel deploys any file under a root-level api/ directory as a serverless
 // function, even for an otherwise-static (Expo web export) build — no

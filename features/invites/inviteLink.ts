@@ -19,7 +19,7 @@ export function inviteLink(code: string): string {
 
 /** The message people actually paste into a DM. */
 export function inviteMessage(code: string): string {
-  return `Join me on Comp Matcher — it's invite only. Your code is ${code}: ${inviteLink(code)}`;
+  return `Join me on Dance Matchr — it's invite only. Your code is ${code}: ${inviteLink(code)}`;
 }
 
 /**

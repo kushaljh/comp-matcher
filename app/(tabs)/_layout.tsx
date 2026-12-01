@@ -75,7 +75,7 @@ function LogoRoundel() {
           style={styles.logoMark}
           contentFit="contain"
           // The art is already brass on transparent — no tint needed.
-          accessibilityLabel="Comp Matcher"
+          accessibilityLabel="Dance Matchr"
         />
       </View>
     </View>
@@ -90,7 +90,7 @@ function AppHeader() {
         <LogoRoundel />
         <View style={styles.headerText}>
           <Text style={{ fontFamily: fonts.display, fontSize: fs(19), color: colors.ink, letterSpacing: 1.4 }}>
-            Comp Matcher
+            Dance Matchr
           </Text>
           <Text
             numberOfLines={1}

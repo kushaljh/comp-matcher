@@ -9,7 +9,11 @@ import { Button, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSignedPhotoUrl } from '../../../features/shared/photo';
 import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
-import { pickedPhotoError } from '../../../features/shared/photoChecks';
+import {
+  isNetworkFailure,
+  keepPickedPhoto,
+  pickedPhotoError,
+} from '../../../features/shared/photoChecks';
 import { useIsAdmin } from '../../../features/admin/hooks';
 import { ContactsSection } from '../../../features/profile/components/ContactsSection';
 import { EntriesSection } from '../../../features/profile/components/EntriesSection';
@@ -114,7 +118,23 @@ export default function ProfileScreen() {
       setPhotoError(problem);
       return;
     }
-    uploadPhoto.mutate(result.assets[0].uri);
+    let uri: string;
+    try {
+      uri = await keepPickedPhoto(result.assets[0]);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "We couldn't read that photo. Please choose another.");
+      return;
+    }
+    uploadPhoto.mutate(uri, {
+      onError: (err) =>
+        setPhotoError(
+          isNetworkFailure(err)
+            ? "Couldn't reach Dance Matchr. Check your connection and try again."
+            : err instanceof Error
+              ? err.message
+              : "Couldn't save that photo. Please try again."
+        ),
+    });
   };
 
   const handleSave = () => {

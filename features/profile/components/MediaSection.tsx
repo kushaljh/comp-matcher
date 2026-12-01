@@ -11,7 +11,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSignedPhotoUrls } from '../../shared/photo';
-import { pickedPhotoError } from '../../shared/photoChecks';
+import { isNetworkFailure, keepPickedPhoto, pickedPhotoError } from '../../shared/photoChecks';
 import { MAX_CLIPS, MAX_EXTRA_PHOTOS } from '../../shared/media';
 import { CLIP_PLATFORM_LABELS, validateClipUrl, type ClipPlatform } from '../clipValidation';
 import {
@@ -81,7 +81,23 @@ export function MediaSection({
       setPhotoError(problem);
       return;
     }
-    addPhoto.mutate(result.assets[0].uri);
+    let uri: string;
+    try {
+      uri = await keepPickedPhoto(result.assets[0]);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "We couldn't read that photo. Please choose another.");
+      return;
+    }
+    addPhoto.mutate(uri, {
+      onError: (err) =>
+        setPhotoError(
+          isNetworkFailure(err)
+            ? "Couldn't reach Dance Matchr. Check your connection and try again."
+            : err instanceof Error
+              ? err.message
+              : "Couldn't add that photo. Please try again."
+        ),
+    });
   }
 
   function submitClip() {

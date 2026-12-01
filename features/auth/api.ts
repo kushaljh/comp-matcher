@@ -6,6 +6,7 @@ import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 import type { Enums } from '../../lib/database.types';
 import { supabase } from '../../lib/supabase';
+import { readLocalPhotoBytes } from '../shared/photoChecks';
 
 export type DanceRole = Enums<'dance_role'>;
 export type ContactPlatform = Enums<'contact_platform'>;
@@ -93,16 +94,16 @@ export type OnboardingInput = {
 // Returns the object PATH, not a URL — the bucket is private, so photos are
 // rendered through features/shared/photo.ts's signing hook.
 async function uploadProfilePhoto(userId: string, uri: string): Promise<string> {
-  // The picked asset is a local (native) or blob/data (web) URI — fetch it
-  // back into a Blob so it can be handed to storage.upload with a
-  // contentType, per the object-path-scoped storage policy (`${uid}/...`).
-  const response = await fetch(uri);
-  const blob = await response.blob();
+  // The picked asset is a local (native) or in-memory blob (web, see
+  // keepPickedPhoto) URI. Read as an ArrayBuffer, the form Supabase documents
+  // for Expo uploads; an unreadable photo becomes a PhotoReadError the
+  // onboarding screen can explain, instead of "Failed to fetch".
+  const bytes = await readLocalPhotoBytes(uri);
   const path = `${userId}/avatar-${Date.now()}.jpg`;
 
   const { error: uploadError } = await supabase.storage
     .from('profile-photos')
-    .upload(path, blob, { contentType: 'image/jpeg' });
+    .upload(path, bytes, { contentType: 'image/jpeg' });
   if (uploadError) throw uploadError;
 
   return path;

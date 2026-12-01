@@ -28,7 +28,12 @@ import {
 import { historyRowProblems } from '../../../features/profile/historyValidation';
 import { ValuesField } from '../../../features/auth/ValuesField';
 import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
-import { pickedPhotoError } from '../../../features/shared/photoChecks';
+import {
+  isNetworkFailure,
+  keepPickedPhoto,
+  PhotoReadError,
+  pickedPhotoError,
+} from '../../../features/shared/photoChecks';
 import { CardPreview } from '../../../features/swipe/CardPreview';
 import { useSession } from '../../../features/auth/SessionProvider';
 import { hasProfileQueryKey } from '../../../features/auth/useHasProfile';
@@ -134,7 +139,13 @@ export default function OnboardingScreen() {
       setPhotoError(problem);
       return;
     }
-    setPhotoUri(result.assets[0].uri);
+    try {
+      // Copied into memory now: the upload only happens at Finish, and on
+      // Android Chrome the original file can stop being readable by then.
+      setPhotoUri(await keepPickedPhoto(result.assets[0]));
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "We couldn't read that photo. Please choose another.");
+    }
   }
 
   function updateContact(index: number, patch: Partial<ContactDraft>) {
@@ -274,7 +285,18 @@ export default function OnboardingScreen() {
       queryClient.setQueryData(hasProfileQueryKey(session.user.id), true);
       router.replace('/(tabs)/swipe');
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      if (err instanceof PhotoReadError) {
+        // The photo can't be read any more: clear it, so the photo section
+        // asks for it again and the Finish list includes it.
+        setPhotoUri(null);
+        setPhotoError(err.message);
+        setShowErrors(true);
+        setSubmitError(err.message);
+      } else if (isNetworkFailure(err)) {
+        setSubmitError("Couldn't reach Dance Matchr. Check your connection, then press Finish again.");
+      } else {
+        setSubmitError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }

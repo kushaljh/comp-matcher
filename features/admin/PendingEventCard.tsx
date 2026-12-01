@@ -1,8 +1,9 @@
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card } from '../../theme/components';
-import { colors, fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import { formatDateRange } from '../events/format';
 import type { EventRow } from './api';
 import { useApproveEvent, useRejectEvent } from './hooks';
@@ -12,6 +13,8 @@ import { ScanContestsSection } from './ScanContests';
 // Alert.alert is a no-op on web, so destructive actions confirm via a local
 // toggled state + inline Confirm/Cancel row rather than a native alert).
 export function PendingEventCard({ event }: { event: EventRow }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const approveMutation = useApproveEvent();
   const rejectMutation = useRejectEvent();
 
@@ -88,45 +91,47 @@ export function PendingEventCard({ event }: { event: EventRow }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginBottom: spacing.md,
-  },
-  name: {
-    fontSize: fontSizes.lg,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-  },
-  location: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-  dates: {
-    fontSize: fontSizes.sm,
-    color: colors.brassDark,
-    fontWeight: fontWeights.medium,
-    marginTop: spacing.xs,
-  },
-  linkRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  confirmText: {
-    fontSize: fontSizes.sm,
-    color: colors.textPrimary,
-  },
-  errorText: {
-    color: colors.red,
-    fontSize: fontSizes.xs,
-    marginTop: spacing.sm,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    card: {
+      marginBottom: spacing.md,
+    },
+    name: {
+      fontSize: fontSizes.lg,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+    },
+    location: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+      marginTop: spacing.xs,
+    },
+    dates: {
+      fontSize: fontSizes.sm,
+      color: colors.brassDark,
+      fontWeight: fontWeights.medium,
+      marginTop: spacing.xs,
+    },
+    linkRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      alignItems: 'center',
+      marginTop: spacing.md,
+    },
+    confirmText: {
+      fontSize: fontSizes.sm,
+      color: colors.textPrimary,
+    },
+    errorText: {
+      color: colors.red,
+      fontSize: fontSizes.xs,
+      marginTop: spacing.sm,
+    },
+  });
+}

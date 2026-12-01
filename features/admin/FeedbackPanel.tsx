@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 // Every note a dancer has sent, new ones first.
 //
 // Reads through the feedback_admin_select policy — and unlike the invites
@@ -7,7 +8,8 @@
 // what writes the 'resolve_feedback' line into the admin log.
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card } from '../../theme/components';
-import { colors, fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { FeedbackRow } from './api';
 import { useAdminFeedback, useSetFeedbackStatus } from './hooks';
 
@@ -18,6 +20,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 function FeedbackCard({ item }: { item: FeedbackRow }) {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const setStatus = useSetFeedbackStatus();
   const resolved = item.status === 'resolved';
 
@@ -54,6 +58,8 @@ function FeedbackCard({ item }: { item: FeedbackRow }) {
 }
 
 export function FeedbackPanel() {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: feedback, isLoading, isError } = useAdminFeedback();
 
   const fresh = feedback?.filter((f) => f.status === 'new') ?? [];
@@ -90,54 +96,56 @@ export function FeedbackPanel() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginBottom: spacing.sm,
-    gap: spacing.xs,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  category: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-  },
-  when: {
-    fontSize: fontSizes.xs,
-    color: colors.textSecondary,
-  },
-  message: {
-    fontSize: fontSizes.md,
-    color: colors.textPrimary,
-    marginTop: spacing.xs,
-  },
-  meta: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-  },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: spacing.xs,
-  },
-  sectionLabel: {
-    fontSize: fontSizes.sm,
-    fontWeight: fontWeights.semibold,
-    color: colors.textSecondary,
-    textTransform: 'uppercase',
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  status: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-  },
-  error: {
-    fontSize: fontSizes.sm,
-    color: colors.red,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    card: {
+      marginBottom: spacing.sm,
+      gap: spacing.xs,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    category: {
+      fontSize: fontSizes.md,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+    },
+    when: {
+      fontSize: fontSizes.xs,
+      color: colors.textSecondary,
+    },
+    message: {
+      fontSize: fontSizes.md,
+      color: colors.textPrimary,
+      marginTop: spacing.xs,
+    },
+    meta: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+    },
+    actions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      marginTop: spacing.xs,
+    },
+    sectionLabel: {
+      fontSize: fontSizes.sm,
+      fontWeight: fontWeights.semibold,
+      color: colors.textSecondary,
+      textTransform: 'uppercase',
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+    },
+    status: {
+      fontSize: fontSizes.md,
+      color: colors.textSecondary,
+    },
+    error: {
+      fontSize: fontSizes.sm,
+      color: colors.red,
+    },
+  });
+}

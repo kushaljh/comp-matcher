@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 // The admin log: every suspension, reinstatement, invite grant, admin invite
 // deletion and feedback resolution, newest first.
 //
@@ -10,7 +11,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AdminGate } from '../../../features/admin/AdminGate';
 import { useAdminActions } from '../../../features/admin/hooks';
 import { Card } from '../../../theme/components';
-import { colors, fontSizes, fontWeights, spacing } from '../../../theme/tokens';
+import { fontSizes, fontWeights, spacing } from '../../../theme/tokens';
+import { useAdminColors, type AdminColors } from '../../../theme/adminColors';
 
 const ACTION_LABELS: Record<string, string> = {
   suspend: 'Suspended',
@@ -22,6 +24,8 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 export default function AdminLogScreen() {
+  const colors = useAdminColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: actions, isLoading, isError } = useAdminActions();
 
   return (
@@ -54,34 +58,36 @@ export default function AdminLogScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { marginBottom: spacing.sm },
-  headerRow: { gap: spacing.xs },
-  action: {
-    fontSize: fontSizes.md,
-    fontWeight: fontWeights.semibold,
-    color: colors.textPrimary,
-  },
-  when: {
-    fontSize: fontSizes.xs,
-    color: colors.textSecondary,
-  },
-  meta: {
-    fontSize: fontSizes.sm,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-  reason: {
-    fontSize: fontSizes.sm,
-    color: colors.textPrimary,
-    marginTop: spacing.xs,
-  },
-  status: {
-    fontSize: fontSizes.md,
-    color: colors.textSecondary,
-  },
-  errorText: {
-    color: colors.red,
-    fontSize: fontSizes.sm,
-  },
-});
+function makeStyles(colors: AdminColors) {
+  return StyleSheet.create({
+    card: { marginBottom: spacing.sm },
+    headerRow: { gap: spacing.xs },
+    action: {
+      fontSize: fontSizes.md,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+    },
+    when: {
+      fontSize: fontSizes.xs,
+      color: colors.textSecondary,
+    },
+    meta: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+      marginTop: spacing.xs,
+    },
+    reason: {
+      fontSize: fontSizes.sm,
+      color: colors.textPrimary,
+      marginTop: spacing.xs,
+    },
+    status: {
+      fontSize: fontSizes.md,
+      color: colors.textSecondary,
+    },
+    errorText: {
+      color: colors.red,
+      fontSize: fontSizes.sm,
+    },
+  });
+}

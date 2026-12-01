@@ -181,7 +181,22 @@ export default function OnboardingScreen() {
 
   // Validity is computed for every filled row; `touched` (or a Finish press)
   // only decides whether the message is on screen yet.
-  const contactValidity = contacts.map((c) => liveContactError(c.platform, c.handle));
+  //
+  // One contact per platform: profile_contacts is unique on (profile, platform)
+  // and complete_onboarding refuses duplicates. Profile editing enforces the
+  // same thing by only offering platforms not yet used (ContactsSection).
+  const seenPlatforms = new Set<ContactPlatform>();
+  const contactValidity = contacts.map((c) => {
+    if (!c.handle.trim()) return null;
+    const duplicate = seenPlatforms.has(c.platform);
+    seenPlatforms.add(c.platform);
+    return (
+      liveContactError(c.platform, c.handle) ??
+      (duplicate
+        ? `You already added a ${PLATFORM_LABELS[c.platform]} contact. Keep one, or switch this one to another platform.`
+        : null)
+    );
+  });
   const contactErrors = contacts.map((c, i) => (c.touched || showErrors ? contactValidity[i] : null));
 
   // A history row the dancer started must be complete (or cleared) — silently

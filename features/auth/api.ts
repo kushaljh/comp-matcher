@@ -108,67 +108,30 @@ async function uploadProfilePhoto(userId: string, uri: string): Promise<string> 
   return path;
 }
 
-// submitOnboarding must converge on a retry after a partial failure (e.g. the
-// profile insert lands but the contacts insert fails on a flaky connection,
-// the user clicks "Finish" again). Two things make that safe:
-//   - profiles is upserted on the `user_id` unique constraint instead of
-//     inserted, so a retry updates the same row instead of hitting 23505
-//     unique_violation (which previously left the user permanently wedged on
-//     onboarding for the rest of the session — a reload was the only way
-//     out, and it dumped them into the tabs with zero contacts).
-//   - contacts/history use delete-then-insert ("replace") semantics scoped
-//     to the profile, so a retry's insert is never blocked by rows a prior
-//     partial attempt already wrote, regardless of whether the user edited
-//     any fields between attempts.
+// One RPC, one transaction: the profile, contacts and history are saved
+// together or not at all (supabase/migrations/20261201120000_complete_onboarding.sql).
+// It used to be five separate requests, and a failure after the first left a
+// profiles row behind — which AuthGate reads as "onboarded", letting the dancer
+// into the app with no contacts.
+//
+// The photo goes to Storage first because storage writes can't join the
+// transaction; if the RPC then fails, nothing in the database refers to it.
 export async function submitOnboarding(input: OnboardingInput): Promise<string> {
   const photoPath = await uploadProfilePhoto(input.userId, input.photoUri);
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .upsert(
-      {
-        user_id: input.userId,
-        display_name: input.displayName,
-        values: input.values,
-        bio: input.bio,
-        city: input.city,
-        state: input.state,
-        country: input.country,
-        photo_url: photoPath,
-      },
-      { onConflict: 'user_id' }
-    )
-    .select('id')
-    .single();
-  if (profileError) throw profileError;
-
-  const profileId = profile.id;
-
-  const { error: deleteContactsError } = await supabase
-    .from('profile_contacts')
-    .delete()
-    .eq('profile_id', profileId);
-  if (deleteContactsError) throw deleteContactsError;
-
-  if (input.contacts.length > 0) {
-    const { error } = await supabase
-      .from('profile_contacts')
-      .insert(input.contacts.map((c) => ({ profile_id: profileId, platform: c.platform, handle: c.handle })));
-    if (error) throw error;
-  }
-
-  const { error: deleteHistoryError } = await supabase
-    .from('competition_history')
-    .delete()
-    .eq('profile_id', profileId);
-  if (deleteHistoryError) throw deleteHistoryError;
-
-  if (input.history.length > 0) {
-    const { error } = await supabase
-      .from('competition_history')
-      .insert(input.history.map((h) => ({ profile_id: profileId, ...h })));
-    if (error) throw error;
-  }
+  const { data: profileId, error } = await supabase.rpc('complete_onboarding', {
+    p_display_name: input.displayName,
+    p_photo_url: photoPath,
+    p_contacts: input.contacts.map((c) => ({ platform: c.platform, handle: c.handle })),
+    p_values: input.values,
+    // Omitted rather than null: the RPC defaults each of these to null.
+    p_bio: input.bio ?? undefined,
+    p_city: input.city ?? undefined,
+    p_state: input.state ?? undefined,
+    p_country: input.country ?? undefined,
+    p_history: input.history,
+  });
+  if (error) throw error;
 
   return profileId;
 }

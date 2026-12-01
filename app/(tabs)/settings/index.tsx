@@ -182,7 +182,7 @@ export default function SettingsScreen() {
           <SectionLabel>Invites</SectionLabel>
           <InvitesSection />
           <Hint>
-            Comp Matcher is invite only. Share a code with a dancer you&apos;d vouch for — each one
+            Dance Matchr is invite only. Share a code with a dancer you&apos;d vouch for — each one
             works once.
           </Hint>
         </View>

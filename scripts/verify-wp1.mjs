@@ -1,5 +1,5 @@
 // ============================================================================
-// Comp Matcher — WP1 (Auth + Onboarding) live verification
+// Dance Matchr — WP1 (Auth + Onboarding) live verification
 // ============================================================================
 // Proves the onboarding write flow against the LIVE hosted Supabase project
 // using the ANON client (so RLS + storage policies are actually exercised,

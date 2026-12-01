@@ -1,5 +1,5 @@
 // ============================================================================
-// Comp Matcher — dual-role verification
+// Dance Matchr — dual-role verification
 // ----------------------------------------------------------------------------
 // The case no other script covers: ONE dancer entering ONE contest as BOTH a
 // leader and a follower. Everything else in the suite assumes a dancer has a

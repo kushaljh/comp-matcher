@@ -1,5 +1,5 @@
 // ============================================================================
-// Comp Matcher — invite-only live verification (over HTTP)
+// Dance Matchr — invite-only live verification (over HTTP)
 // ============================================================================
 // supabase/tests/rls_tests.sql covers the database half of the invite flow
 // thoroughly, and it does so by inserting into auth.users with the metadata

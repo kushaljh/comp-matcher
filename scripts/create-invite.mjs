@@ -1,5 +1,5 @@
 // ============================================================================
-// Comp Matcher — create-invite script
+// Dance Matchr — create-invite script
 // ----------------------------------------------------------------------------
 // Mints invite codes with the service role, bypassing the per-member quota.
 // This is the bootstrap: once the before_user_created auth hook is enabled,

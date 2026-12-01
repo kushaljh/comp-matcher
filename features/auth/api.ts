@@ -10,7 +10,7 @@ import { supabase } from '../../lib/supabase';
 export type DanceRole = Enums<'dance_role'>;
 export type ContactPlatform = Enums<'contact_platform'>;
 
-// Comp Matcher is invite only, so signup always carries a code. It rides in as
+// Dance Matchr is invite only, so signup always carries a code. It rides in as
 // user metadata, which puts it in front of both halves of the gate:
 //   * the before_user_created auth hook reads user_metadata.invite_code and
 //     rejects the signup outright if it does not match an unredeemed invite —

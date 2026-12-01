@@ -61,7 +61,7 @@ export default function InviteScreen() {
             textAlign: 'center',
           }}
         >
-          Comp Matcher is invite only. If a member sent you a code, enter it here to join.
+          Dance Matchr is invite only. If a member sent you a code, enter it here to join.
         </Text>
         <TextField
           label="Invite code"

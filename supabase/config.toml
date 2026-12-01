@@ -276,7 +276,7 @@ max_frequency = "5s"
 # inactivity_timeout = "8h"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
-# Comp Matcher is invite only: this rejects a signup whose `invite_code` user
+# Dance Matchr is invite only: this rejects a signup whose `invite_code` user
 # metadata does not match an unredeemed invite. See
 # supabase/migrations/20260729120000_invite_only.sql. The hosted project needs
 # the same hook enabled under Authentication -> Hooks (Free/Pro feature) — this

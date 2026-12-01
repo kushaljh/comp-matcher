@@ -1,5 +1,5 @@
 // ============================================================================
-// Comp Matcher — grant-admin script
+// Dance Matchr — grant-admin script
 // ----------------------------------------------------------------------------
 // Grants admin panel access to an existing user by email: looks the user up
 // via the service-role admin API, then upserts their admin_users row. This is

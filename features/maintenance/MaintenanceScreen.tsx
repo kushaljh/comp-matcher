@@ -31,7 +31,7 @@ export function MaintenanceScreen() {
             { color: colors.brass, fontFamily: fonts.display, fontSize: fs(30) },
           ]}
         >
-          Comp Matcher
+          Dance Matchr
         </Text>
 
         <View style={[styles.rule, { backgroundColor: colors.cardLine }]} />

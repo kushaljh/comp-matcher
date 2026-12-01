@@ -23,7 +23,7 @@ export function authErrorMessage(error: AuthLikeError, fallback: string): string
 
   // No response at all: offline, DNS, CORS, a blocked request.
   if (status === 0 && /fetch|network|load failed/i.test(message)) {
-    return "Couldn't reach Comp Matcher. Check your connection and try again.";
+    return "Couldn't reach Dance Matchr. Check your connection and try again.";
   }
 
   // A server error never carries a message meant for people ("{}",

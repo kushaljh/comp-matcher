@@ -1,4 +1,4 @@
-# Comp Matcher
+# Dance Matchr
 
 Invite-only partner registry for the swing & balboa competition circuit. Expo Router (iOS /
 Android / web from one codebase) on Supabase (Postgres + RLS + Auth + Storage).

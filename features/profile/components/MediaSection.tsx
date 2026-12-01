@@ -11,6 +11,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSignedPhotoUrls } from '../../shared/photo';
+import { pickedPhotoError } from '../../shared/photoChecks';
 import { MAX_CLIPS, MAX_EXTRA_PHOTOS } from '../../shared/media';
 import { CLIP_PLATFORM_LABELS, validateClipUrl, type ClipPlatform } from '../clipValidation';
 import {
@@ -75,6 +76,11 @@ export function MediaSection({
       aspect: [1, 1],
     });
     if (result.canceled || !result.assets[0]) return;
+    const problem = pickedPhotoError(result.assets[0]);
+    if (problem) {
+      setPhotoError(problem);
+      return;
+    }
     addPhoto.mutate(result.assets[0].uri);
   }
 

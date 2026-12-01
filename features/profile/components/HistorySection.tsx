@@ -4,6 +4,7 @@ import { TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import type { HistoryRow } from '../api';
 import { useAddHistory, useDeleteHistory, useHistory, useUpdateHistory } from '../hooks';
+import { historyRowProblems } from '../historyValidation';
 
 type FormState = { eventName: string; year: string; contestName: string; placement: string };
 
@@ -19,13 +20,7 @@ function toEntry(form: FormState) {
 }
 
 function isValid(form: FormState) {
-  const year = Number(form.year);
-  return (
-    form.eventName.trim().length > 0 &&
-    form.contestName.trim().length > 0 &&
-    Number.isInteger(year) &&
-    year > 1900
-  );
+  return historyRowProblems(form).length === 0;
 }
 
 function HistoryForm({

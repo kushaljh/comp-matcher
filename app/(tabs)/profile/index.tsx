@@ -8,7 +8,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Button, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSignedPhotoUrl } from '../../../features/shared/photo';
-import { PortraitTile } from '../../../features/shared/PortraitTile';
+import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
+import { pickedPhotoError } from '../../../features/shared/photoChecks';
 import { useIsAdmin } from '../../../features/admin/hooks';
 import { ContactsSection } from '../../../features/profile/components/ContactsSection';
 import { EntriesSection } from '../../../features/profile/components/EntriesSection';
@@ -42,6 +43,7 @@ export default function ProfileScreen() {
   const [city, setCity] = useState('');
   const [stateRegion, setStateRegion] = useState('');
   const [country, setCountry] = useState('');
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile && !initialized) {
@@ -92,8 +94,12 @@ export default function ProfileScreen() {
     country !== (profile.country ?? '');
 
   const pickPhoto = async () => {
+    setPhotoError(null);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      setPhotoError('Photo library permission is required to change your photo.');
+      return;
+    }
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -103,6 +109,11 @@ export default function ProfileScreen() {
     });
     if (result.canceled || !result.assets[0]) return;
 
+    const problem = pickedPhotoError(result.assets[0]);
+    if (problem) {
+      setPhotoError(problem);
+      return;
+    }
     uploadPhoto.mutate(result.assets[0].uri);
   };
 
@@ -146,7 +157,7 @@ export default function ProfileScreen() {
 
         <View style={styles.section}>
           <View style={styles.photoRow}>
-            <PortraitTile
+            <ProfilePhotoTile
               uri={photoUri}
               initial={profile.display_name}
               busy={uploadPhoto.isPending}
@@ -171,6 +182,9 @@ export default function ProfileScreen() {
               </Text>
             </View>
           </View>
+          {photoError ? (
+            <Text style={{ fontFamily: fonts.body, fontSize: fs(13), color: colors.red }}>{photoError}</Text>
+          ) : null}
         </View>
 
         <View style={styles.section}>

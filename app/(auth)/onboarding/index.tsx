@@ -2,13 +2,19 @@
 // here has a hard ordering dependency, so paging would only add navigation
 // state for no benefit).
 //
-// Blocks submission until photo + display_name + role + >=1 contact are
-// present (see `missing` below, which also drives the on-screen hint).
+// Required: a photo, a display name, and at least one valid contact. Any
+// competition-history row the dancer started must be complete.
+//
+// Finish is always pressable. It used to sit disabled until everything was
+// valid, with only a small "Still need …" line under it, and dancers couldn't
+// tell what was blocking them. Now pressing it with something wrong lists
+// every problem above the button (each one scrolls to its section) and turns
+// on the inline error under each field.
 
 import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ContactPlatform } from '../../../features/auth/api';
 import { submitOnboarding } from '../../../features/auth/api';
@@ -19,10 +25,14 @@ import {
   contactFieldProps,
   liveContactError,
 } from '../../../features/profile/contactField';
+import { historyRowProblems } from '../../../features/profile/historyValidation';
 import { ValuesField } from '../../../features/auth/ValuesField';
-import { PortraitTile } from '../../../features/shared/PortraitTile';
+import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
+import { pickedPhotoError } from '../../../features/shared/photoChecks';
+import { CardPreview } from '../../../features/swipe/CardPreview';
 import { useSession } from '../../../features/auth/SessionProvider';
 import { hasProfileQueryKey } from '../../../features/auth/useHasProfile';
+import { useInviterName } from '../../../features/auth/useInviterName';
 import { Button, Card, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { radii, spacing } from '../../../theme/tokens';
@@ -31,6 +41,22 @@ import { radii, spacing } from '../../../theme/tokens';
 // contact can't leave the flags pointing at the wrong rows.
 type ContactDraft = { platform: ContactPlatform; handle: string; touched: boolean };
 type HistoryDraft = { event_name: string; year: string; contest_name: string; placement: string };
+
+// The sections a problem can point at; each Card records its scroll offset.
+type Section = 'photo' | 'name' | 'contacts' | 'history';
+type Problem = { section: Section; message: string };
+
+function historyRowStarted(h: HistoryDraft): boolean {
+  return !!(h.event_name.trim() || h.contest_name.trim() || h.year.trim() || h.placement.trim());
+}
+
+function historyProblems(h: HistoryDraft): string[] {
+  return historyRowProblems({ eventName: h.event_name, year: h.year, contestName: h.contest_name });
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { colors, fonts, fs } = useTheme();
@@ -65,6 +91,10 @@ export default function OnboardingScreen() {
   const { session } = useSession();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { data: inviterName } = useInviterName();
+
+  const scrollRef = useRef<ScrollView>(null);
+  const sectionY = useRef<Partial<Record<Section, number>>>({});
 
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -79,6 +109,9 @@ export default function OnboardingScreen() {
   const [contacts, setContacts] = useState<ContactDraft[]>([{ platform: 'instagram', handle: '', touched: false }]);
   const [history, setHistory] = useState<HistoryDraft[]>([]);
 
+  // Flips on at the first Finish press with problems, and stays on: from then
+  // every error is shown, and the list shrinks live as each one is fixed.
+  const [showErrors, setShowErrors] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -95,15 +128,13 @@ export default function OnboardingScreen() {
       allowsEditing: true,
       aspect: [1, 1],
     });
-    if (!result.canceled && result.assets[0]) {
-      setPhotoUri(result.assets[0].uri);
+    if (result.canceled || !result.assets[0]) return;
+    const problem = pickedPhotoError(result.assets[0]);
+    if (problem) {
+      setPhotoError(problem);
+      return;
     }
-  }
-
-  function toggleValue(value: string) {
-    setSelectedValues((prev) =>
-      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
-    );
+    setPhotoUri(result.assets[0].uri);
   }
 
   function updateContact(index: number, patch: Partial<ContactDraft>) {
@@ -148,69 +179,56 @@ export default function OnboardingScreen() {
 
   const filledContacts = contacts.filter((c) => c.handle.trim().length > 0);
 
-  // Validate each filled row so the message appears under the field the user is
-  // typing in, rather than as one submit-time error naming none of them.
-  //
-  // `touched` gates only whether the message is ON SCREEN yet — validity itself
-  // is computed for every filled row. Gating the submit check on touched too
-  // would let a row nobody has left through unvalidated.
+  // Validity is computed for every filled row; `touched` (or a Finish press)
+  // only decides whether the message is on screen yet.
   const contactValidity = contacts.map((c) => liveContactError(c.platform, c.handle));
-  const contactErrors = contacts.map((c, i) => (c.touched ? contactValidity[i] : null));
-  const hasContactError = contactValidity.some(Boolean);
+  const contactErrors = contacts.map((c, i) => (c.touched || showErrors ? contactValidity[i] : null));
 
-  const missing: string[] = [];
-  if (!photoUri) missing.push('a profile photo');
-  if (!displayName.trim()) missing.push('a display name');
-  if (filledContacts.length === 0) missing.push('at least one contact');
-  // Without this the button can sit disabled over a row whose error hasn't been
-  // revealed yet, with nothing on screen saying why.
-  if (hasContactError) missing.push('a valid contact');
+  // A history row the dancer started must be complete (or cleared) — silently
+  // dropping it would lose what they typed. Fully blank rows are ignored.
+  const historyErrors = history.map((h) => (historyRowStarted(h) ? historyProblems(h) : []));
 
-  const canSubmit = missing.length === 0 && !hasContactError && !submitting;
+  const problems: Problem[] = [];
+  if (!photoUri) problems.push({ section: 'photo', message: 'Add a profile photo.' });
+  if (!displayName.trim()) problems.push({ section: 'name', message: 'Add a display name.' });
+  if (filledContacts.length === 0) {
+    problems.push({ section: 'contacts', message: 'Add at least one contact.' });
+  }
+  contacts.forEach((c, i) => {
+    const error = contactValidity[i];
+    if (error) {
+      problems.push({ section: 'contacts', message: `Contact ${i + 1} (${PLATFORM_LABELS[c.platform]}): ${error}` });
+    }
+  });
+  historyErrors.forEach((errors, i) => {
+    if (errors.length > 0) {
+      problems.push({ section: 'history', message: `Competition ${i + 1}: ${errors.join(', ')}.` });
+    }
+  });
+
+  function scrollToSection(section: Section) {
+    const y = sectionY.current[section];
+    if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true });
+  }
+
+  function recordSection(section: Section) {
+    return (e: { nativeEvent: { layout: { y: number } } }) => {
+      sectionY.current[section] = e.nativeEvent.layout.y;
+    };
+  }
 
   async function handleSubmit() {
-    if (!session || !photoUri) return;
     setSubmitError(null);
-
-    // A history row the user started filling must be complete (or emptied) —
-    // silently dropping it would lose data they typed. Fully blank rows are
-    // ignored. Year is required: the same events run every year.
-    const partialRow = history.find((h) => {
-      const touched =
-        h.event_name.trim() || h.contest_name.trim() || h.year.trim() || h.placement.trim();
-      if (!touched) return false;
-      const year = Number.parseInt(h.year, 10);
-      return (
-        !h.event_name.trim() ||
-        !h.contest_name.trim() ||
-        !Number.isFinite(year) ||
-        year < 1900
-      );
-    });
-    if (partialRow) {
-      setSubmitError(
-        'One of your competition-history rows is incomplete — event, contest, and a valid year are all required (or clear the row).'
-      );
+    if (problems.length > 0 || !photoUri) {
+      // The list renders right above the button, where the dancer already is,
+      // so there's no need to scroll anywhere.
+      setShowErrors(true);
       return;
     }
+    if (!session) return;
 
     setSubmitting(true);
     try {
-      const filledHistory = history
-        .map((h) => {
-          const eventName = h.event_name.trim();
-          const contestName = h.contest_name.trim();
-          const year = Number.parseInt(h.year, 10);
-          if (!eventName || !contestName || !Number.isFinite(year)) return null;
-          return {
-            event_name: eventName,
-            contest_name: contestName,
-            year,
-            placement: h.placement.trim() ? h.placement.trim() : null,
-          };
-        })
-        .filter((h): h is NonNullable<typeof h> => h !== null);
-
       await submitOnboarding({
         userId: session.user.id,
         photoUri,
@@ -220,13 +238,19 @@ export default function OnboardingScreen() {
         city: city.trim() || null,
         state: stateRegion.trim() || null,
         country: country.trim() || null,
-        // Store the canonical form, not the raw text — the submit button is
-        // already disabled while any row is invalid, so these all validate.
+        // Store the canonical form, not the raw text. Every filled row is
+        // valid here: an invalid one is in `problems` and stopped us above.
         contacts: filledContacts.map((c) => {
           const result = validateContact(c.platform, c.handle);
           return { platform: c.platform, handle: result.ok ? result.value : c.handle.trim() };
         }),
-        history: filledHistory,
+        // Likewise every started row is complete; blank rows are skipped.
+        history: history.filter(historyRowStarted).map((h) => ({
+          event_name: h.event_name.trim(),
+          contest_name: h.contest_name.trim(),
+          year: Number(h.year.trim()),
+          placement: h.placement.trim() ? h.placement.trim() : null,
+        })),
       });
 
       // Update the cache synchronously so AuthGate's next check (right after
@@ -245,24 +269,42 @@ export default function OnboardingScreen() {
   const caption = { fontFamily: fonts.body, fontSize: fs(12), color: colors.ink2 };
   const errorText = { fontFamily: fonts.body, fontSize: fs(13), color: colors.red };
 
+  const shownProblems = showErrors ? problems : [];
+
   return (
     <Screen>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-        <Text style={{ fontFamily: fonts.display, fontSize: fs(26), letterSpacing: 1, color: colors.ink }}>
-          Set up your profile
-        </Text>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Text style={{ fontFamily: fonts.display, fontSize: fs(26), letterSpacing: 1, color: colors.ink }}>
+            Set up your profile
+          </Text>
+          {inviterName ? (
+            <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.ink2 }}>
+              {inviterName} invited you. Welcome to the floor.
+            </Text>
+          ) : null}
+        </View>
 
-        <Card style={styles.card}>
+        <Card style={styles.card} onLayout={recordSection('photo')}>
           <Text style={sectionLabel}>Photo</Text>
           <View style={styles.photoRow}>
-            <PortraitTile uri={photoUri} initial={displayName.trim()} onPress={handlePickPhoto} />
+            <ProfilePhotoTile uri={photoUri} initial={displayName} onPress={handlePickPhoto} />
             <Button title={photoUri ? 'Change photo' : 'Choose photo'} variant="secondary" onPress={handlePickPhoto} />
           </View>
-          {photoError ? <Text style={errorText}>{photoError}</Text> : null}
+          {photoError ? (
+            <Text style={errorText}>{photoError}</Text>
+          ) : showErrors && !photoUri ? (
+            <Text style={errorText}>Add a profile photo.</Text>
+          ) : null}
         </Card>
 
-        <Card style={styles.card}>
-          <TextField label="Display name" value={displayName} onChangeText={setDisplayName} />
+        <Card style={styles.card} onLayout={recordSection('name')}>
+          <TextField
+            label="Display name"
+            value={displayName}
+            onChangeText={setDisplayName}
+            error={showErrors && !displayName.trim() ? 'Add a display name.' : undefined}
+          />
 
           <Text style={caption}>
             You pick lead or follow when you enter each contest — not here. You can dance
@@ -291,7 +333,7 @@ export default function OnboardingScreen() {
           <TextField label="Country" value={country} onChangeText={setCountry} />
         </Card>
 
-        <Card style={styles.card}>
+        <Card style={styles.card} onLayout={recordSection('contacts')}>
           <Text style={sectionLabel}>Contacts (at least one required)</Text>
           {contacts.map((contact, index) => (
             <View key={index} style={styles.row}>
@@ -325,6 +367,9 @@ export default function OnboardingScreen() {
               ) : null}
             </View>
           ))}
+          {showErrors && filledContacts.length === 0 ? (
+            <Text style={errorText}>Add at least one contact.</Text>
+          ) : null}
           <Pressable onPress={addContact}>
             <Text style={{ fontFamily: fonts.condensedSemi, fontSize: fs(13), color: colors.brass }}>
               + Add another contact
@@ -332,7 +377,7 @@ export default function OnboardingScreen() {
           </Pressable>
         </Card>
 
-        <Card style={styles.card}>
+        <Card style={styles.card} onLayout={recordSection('history')}>
           <Text style={sectionLabel}>Competition history (optional)</Text>
           {history.map((row, index) => (
             <View key={index} style={styles.row}>
@@ -346,6 +391,7 @@ export default function OnboardingScreen() {
                 value={row.year}
                 onChangeText={(v) => updateHistory(index, { year: v })}
                 keyboardType="numeric"
+                maxLength={4}
               />
               <TextField
                 label="Contest name"
@@ -357,6 +403,11 @@ export default function OnboardingScreen() {
                 value={row.placement}
                 onChangeText={(v) => updateHistory(index, { placement: v })}
               />
+              {showErrors && historyErrors[index].length > 0 ? (
+                <Text style={errorText}>
+                  {capitalize(historyErrors[index].join(', '))}. Fill it in, or remove this entry.
+                </Text>
+              ) : null}
               <Pressable onPress={() => removeHistory(index)}>
                 <Text style={{ fontFamily: fonts.body, fontSize: fs(13), color: colors.red }}>
                   Remove this entry
@@ -371,9 +422,42 @@ export default function OnboardingScreen() {
           </Pressable>
         </Card>
 
+        <Card style={styles.card}>
+          <Text style={sectionLabel}>Preview</Text>
+          <Text style={caption}>How partners see you on The Floor. It updates as you fill in the form.</Text>
+          <CardPreview
+            photoUri={photoUri}
+            draft={{
+              displayName,
+              bio,
+              city,
+              state: stateRegion,
+              country,
+              values: selectedValues,
+            }}
+          />
+        </Card>
+
+        {shownProblems.length > 0 ? (
+          <View
+            accessibilityRole="alert"
+            style={[styles.problems, { borderColor: colors.red, backgroundColor: colors.surface }]}
+          >
+            <Text style={{ fontFamily: fonts.condensedSemi, fontSize: fs(14), color: colors.red }}>
+              {shownProblems.length === 1 ? 'One thing to fix before you finish:' : `${shownProblems.length} things to fix before you finish:`}
+            </Text>
+            {shownProblems.map((p, i) => (
+              <Pressable key={i} onPress={() => scrollToSection(p.section)} accessibilityRole="link">
+                <Text style={{ fontFamily: fonts.body, fontSize: fs(13), color: colors.ink }}>
+                  • {p.message} <Text style={{ color: colors.brass }}>Show</Text>
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         {submitError ? <Text style={errorText}>{submitError}</Text> : null}
-        <Button title="Finish" onPress={handleSubmit} loading={submitting} disabled={!canSubmit} />
-        {missing.length > 0 ? <Text style={caption}>Still need: {missing.join(', ')}.</Text> : null}
+        <Button title="Finish" onPress={handleSubmit} loading={submitting} disabled={submitting} />
       </ScrollView>
     </Screen>
   );
@@ -381,6 +465,7 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingVertical: spacing.xl, gap: spacing.md },
+  header: { gap: spacing.xs },
   card: { gap: spacing.sm },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
@@ -393,4 +478,5 @@ const styles = StyleSheet.create({
   row: { gap: spacing.xs, marginBottom: spacing.sm },
   rowFields: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flexInput: { flex: 1 },
+  problems: { borderWidth: 1, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
 });

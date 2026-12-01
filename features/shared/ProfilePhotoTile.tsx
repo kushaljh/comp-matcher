@@ -9,6 +9,7 @@
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onPhoto } from '../../theme/palette';
 
 const SIZE = 88;
 
@@ -47,7 +48,7 @@ export function ProfilePhotoTile({
         )}
         {busy ? (
           <View style={[styles.fill, styles.busy, { backgroundColor: colors.scrim }]}>
-            <ActivityIndicator color={colors.ink} />
+            <ActivityIndicator color={onPhoto.ink} />
           </View>
         ) : null}
       </View>

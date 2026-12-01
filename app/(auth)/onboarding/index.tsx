@@ -404,7 +404,8 @@ export default function OnboardingScreen() {
               <TextField
                 label="Year"
                 value={row.year}
-                onChangeText={(v) => updateHistory(index, { year: v })}
+                // Digits only, as in the profile's HistorySection.
+                onChangeText={(v) => updateHistory(index, { year: v.replace(/\D/g, '') })}
                 keyboardType="numeric"
                 maxLength={4}
               />

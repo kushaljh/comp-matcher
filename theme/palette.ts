@@ -84,3 +84,18 @@ export const radii = {
 } as const;
 
 export type ThemeRadii = typeof radii;
+
+// Text and marks drawn ON a photograph or its scrim, in either mode.
+//
+// photoBg and scrim are near-black in BOTH palettes (a photo needs a dark
+// band behind its caption whatever the page around it is doing), so anything
+// sitting on them must stay light even in light mode. Using the theme's `ink`
+// there gave dark-brown names on a near-black band in light mode — the swipe
+// card, the expanded card, the match header. Always the dark palette's values.
+export const onPhoto = {
+  ink: palettes.dark.ink,
+  ink2: palettes.dark.ink2,
+  brass: palettes.dark.brass,
+  cardLine: palettes.dark.cardLine,
+  line: palettes.dark.line,
+} as const;

@@ -48,10 +48,11 @@ export function CardPreview({ draft, photoUri }: { draft: CardPreviewDraft; phot
     <View style={styles.frame} pointerEvents="none">
       <CardContent
         card={card}
-        roleLine="Lead or follow · chosen per contest"
+        roleLine="Lead or follow"
         photoUri={photoUri}
         photoCount={photoUri ? 1 : 0}
         photoIndex={0}
+        showHint={false}
       />
     </View>
   );

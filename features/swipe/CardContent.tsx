@@ -4,6 +4,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onPhoto } from '../../theme/palette';
 import { PhotoSegments } from '../shared/MediaSections';
 import { TestPill } from '../shared/TestPill';
 import { withAlpha } from './tint';
@@ -22,6 +23,8 @@ type CardContentProps = {
   /** How many photos this dancer has, and which one is showing. */
   photoCount: number;
   photoIndex: number;
+  /** The "tap the middle" hint. Off where the card can't be tapped (onboarding's preview). */
+  showHint?: boolean;
 };
 
 /**
@@ -50,7 +53,9 @@ export function Monogram({
   /** Disc diameter. The expanded card's 212px header needs a smaller one. */
   size?: number;
 }) {
-  const { colors, fonts, fs } = useTheme();
+  const { colors: theme, fonts, fs } = useTheme();
+  // Drawn on photoBg, which is dark in both modes: see onPhoto in theme/palette.ts.
+  const colors = { ...theme, ...onPhoto };
   return (
     <View style={[styles.monogram, !caption && styles.monogramFill]} pointerEvents="none">
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
@@ -87,8 +92,11 @@ export function CardContent({
   photoUri,
   photoCount,
   photoIndex,
+  showHint = true,
 }: CardContentProps) {
-  const { colors, fonts, fs, radii } = useTheme();
+  const { colors: theme, fonts, fs, radii } = useTheme();
+  // The whole card is photo + scrim, dark in both modes: see onPhoto in theme/palette.ts.
+  const colors = { ...theme, ...onPhoto };
   const initial = card.display_name.trim().charAt(0).toUpperCase() || '?';
 
   return (
@@ -150,16 +158,18 @@ export function CardContent({
             </View>
           ) : null}
 
-          <View style={styles.hintRow}>
-            <View style={[styles.hintGlyph, { borderColor: withAlpha(colors.ink, 0.45) }]}>
-              <Text style={{ fontFamily: fonts.mono, fontSize: fs(9), lineHeight: fs(12), color: withAlpha(colors.ink, 0.5) }}>
-                ↑
+          {showHint ? (
+            <View style={styles.hintRow}>
+              <View style={[styles.hintGlyph, { borderColor: withAlpha(colors.ink, 0.45) }]}>
+                <Text style={{ fontFamily: fonts.mono, fontSize: fs(9), lineHeight: fs(12), color: withAlpha(colors.ink, 0.5) }}>
+                  ↑
+                </Text>
+              </View>
+              <Text style={[styles.hint, { fontFamily: fonts.mono, fontSize: fs(9), color: withAlpha(colors.ink, 0.5) }]}>
+                Tap the middle for the full card
               </Text>
             </View>
-            <Text style={[styles.hint, { fontFamily: fonts.mono, fontSize: fs(9), color: withAlpha(colors.ink, 0.5) }]}>
-              Tap the middle for the full card
-            </Text>
-          </View>
+          ) : null}
         </View>
       </View>
     </View>

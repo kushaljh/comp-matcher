@@ -14,6 +14,7 @@ import { useSignedPhotoUrls } from '../../../features/shared/photo';
 import { ClipGrid, GalleryRow, PhotoSegments } from '../../../features/shared/MediaSections';
 import { Screen } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
+import { onPhoto } from '../../../theme/palette';
 import { Chip, ContactLine } from '../../../features/matches/components';
 import { formatRelativeTime } from '../../../features/matches/format';
 import {
@@ -114,14 +115,14 @@ export default function MatchDetailScreen() {
           )}
           <View style={[styles.scrim, { backgroundColor: colors.scrim }]}>
             <View style={styles.pairedRow}>
-              <View style={[styles.pairedHairline, { backgroundColor: colors.brass }]} />
+              <View style={[styles.pairedHairline, { backgroundColor: onPhoto.brass }]} />
               <Text
                 style={{
                   fontFamily: fonts.mono,
                   fontSize: fs(9),
                   letterSpacing: 1.6,
                   textTransform: 'uppercase',
-                  color: colors.brass,
+                  color: onPhoto.brass,
                 }}
               >
                 Paired · {formatRelativeTime(match.createdAt)}
@@ -130,7 +131,7 @@ export default function MatchDetailScreen() {
             <View style={styles.nameRow}>
               <Text
                 numberOfLines={2}
-                style={{ flexShrink: 1, fontFamily: fonts.serif, fontSize: fs(32), lineHeight: fs(34), color: colors.ink }}
+                style={{ flexShrink: 1, fontFamily: fonts.serif, fontSize: fs(32), lineHeight: fs(34), color: onPhoto.ink }}
               >
                 {otherProfile.displayName}
               </Text>
@@ -143,7 +144,7 @@ export default function MatchDetailScreen() {
                   fontSize: fs(9),
                   letterSpacing: 1.4,
                   textTransform: 'uppercase',
-                  color: colors.ink2,
+                  color: onPhoto.ink2,
                   marginTop: 5,
                 }}
               >
@@ -290,7 +291,7 @@ export default function MatchDetailScreen() {
             fontSize: fs(8.5),
             letterSpacing: 1.4,
             textTransform: 'uppercase',
-            color: colors.ink2,
+            color: onPhoto.ink2,
             lineHeight: fs(13),
           }}
         >
@@ -300,7 +301,7 @@ export default function MatchDetailScreen() {
         </Text>
         <Pressable
           onPress={() => router.back()}
-          style={[styles.backPill, { borderColor: colors.brass, borderRadius: radii.pill }]}
+          style={[styles.backPill, { borderColor: onPhoto.brass, borderRadius: radii.pill }]}
         >
           <Text
             style={{
@@ -308,7 +309,7 @@ export default function MatchDetailScreen() {
               fontSize: fs(13),
               letterSpacing: 1.6,
               textTransform: 'uppercase',
-              color: colors.brass,
+              color: onPhoto.brass,
             }}
           >
             Back to the card

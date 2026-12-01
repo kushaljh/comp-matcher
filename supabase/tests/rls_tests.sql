@@ -1047,6 +1047,112 @@ begin
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- TEST 12: complete_onboarding is all-or-nothing
+--   A failure partway through must leave NO profiles row, because AuthGate
+--   treats "has a profiles row" as "onboarded" and would let the dancer in
+--   without contacts. Each failing call runs inside its own exception block,
+--   whose savepoint stands in for PostgREST rolling back the request.
+--   uOnb (…0121) is a member with no profile yet; uNon (…0122) is not a member.
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, aud, role, email, created_at, updated_at) values
+  ('00000000-0000-4000-a000-000000000121', 'authenticated', 'authenticated', 'rls_onb@test.local', now(), now()),
+  ('00000000-0000-4000-a000-000000000122', 'authenticated', 'authenticated', 'rls_non@test.local', now(), now());
+-- The signup trigger seeds a membership for both; take uNon's away again.
+insert into public.app_members (user_id, origin)
+values ('00000000-0000-4000-a000-000000000121', 'seeded')
+on conflict (user_id) do nothing;
+delete from public.app_members where user_id = '00000000-0000-4000-a000-000000000122';
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000121","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+declare
+  v_profile uuid;
+  n int;
+begin
+  -- 12a. No contacts: refused before anything is written.
+  begin
+    perform public.complete_onboarding('Onb', 'x/avatar.jpg', '[]'::jsonb);
+    raise exception 'TEST 12 FAIL: onboarding with no contacts was accepted';
+  exception when others then
+    if sqlerrm like 'TEST 12 FAIL%' then raise; end if;
+  end;
+
+  -- 12b. Two contacts on one platform: refused, no profile left behind.
+  begin
+    perform public.complete_onboarding('Onb', 'x/avatar.jpg',
+      '[{"platform":"instagram","handle":"one"},{"platform":"instagram","handle":"two"}]'::jsonb);
+    raise exception 'TEST 12 FAIL: two contacts on one platform were accepted';
+  exception when others then
+    if sqlerrm like 'TEST 12 FAIL%' then raise; end if;
+  end;
+
+  -- 12c. The real proof: fail at the LAST step (a history year that isn't a
+  -- number), after the profile and contacts were already inserted. Nothing
+  -- from the call may survive.
+  begin
+    perform public.complete_onboarding('Onb', 'x/avatar.jpg',
+      '[{"platform":"instagram","handle":"onb"}]'::jsonb,
+      p_history => '[{"event_name":"Camp","year":"soon","contest_name":"J&J"}]'::jsonb);
+    raise exception 'TEST 12 FAIL: a non-numeric history year was accepted';
+  exception when others then
+    if sqlerrm like 'TEST 12 FAIL%' then raise; end if;
+  end;
+  if exists (select 1 from public.profiles where user_id = '00000000-0000-4000-a000-000000000121') then
+    raise exception 'TEST 12 FAIL: a failed onboarding left a profiles row behind';
+  end if;
+
+  -- 12d. A valid call writes all three, in full.
+  v_profile := public.complete_onboarding('  Onb  ', 'x/avatar.jpg',
+    '[{"platform":"instagram","handle":"onb"},{"platform":"email","handle":"onb@test.local"}]'::jsonb,
+    p_city => '  ',
+    p_history => '[{"event_name":"Camp","year":2024,"contest_name":"J&J","placement":"2nd"}]'::jsonb);
+  select count(*) into n from public.profiles
+   where id = v_profile and display_name = 'Onb' and city is null;
+  if n <> 1 then raise exception 'TEST 12 FAIL: profile not written (or not trimmed)'; end if;
+  select count(*) into n from public.profile_contacts where profile_id = v_profile;
+  if n <> 2 then raise exception 'TEST 12 FAIL: expected 2 contacts, found %', n; end if;
+  select count(*) into n from public.competition_history where profile_id = v_profile;
+  if n <> 1 then raise exception 'TEST 12 FAIL: expected 1 history row, found %', n; end if;
+
+  -- 12e. Running it again replaces contacts rather than adding to them.
+  perform public.complete_onboarding('Onb', 'x/avatar.jpg',
+    '[{"platform":"whatsapp","handle":"+14155551234"}]'::jsonb);
+  select count(*) into n from public.profile_contacts where profile_id = v_profile;
+  if n <> 1 then raise exception 'TEST 12 FAIL: re-running left % contacts, expected 1', n; end if;
+end $$;
+reset role;
+
+-- 12f. A non-member still cannot create a profile this way: invoker rights
+-- keep profiles_insert's membership check in force.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000122","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.complete_onboarding('Non', 'y/avatar.jpg', '[{"platform":"instagram","handle":"non"}]'::jsonb);
+    raise exception 'TEST 12 FAIL: a non-member completed onboarding';
+  exception when others then
+    if sqlerrm like 'TEST 12 FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- 12g. And anon cannot call it at all.
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+do $$
+begin
+  begin
+    perform public.complete_onboarding('Anon', 'z/avatar.jpg', '[{"platform":"instagram","handle":"anon"}]'::jsonb);
+    raise exception 'TEST 12 FAIL: anon could call complete_onboarding';
+  exception when others then
+    if sqlerrm like 'TEST 12 FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
 rollback;
 
 \echo 'ALL RLS TESTS PASSED'

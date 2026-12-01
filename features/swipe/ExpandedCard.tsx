@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PhotoLightbox } from '../shared/PhotoLightbox';
 import { TestPill } from '../shared/TestPill';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onPhoto } from '../../theme/palette';
 import { formatLocalScene } from '../shared/location';
 import type { Clip } from '../shared/media';
 import { ClipGrid, GalleryRow, PhotoSegments } from '../shared/MediaSections';
@@ -80,9 +81,9 @@ export function ExpandedCard({
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Close the full card"
-              style={[styles.close, { borderColor: withAlpha(colors.ink, 0.4) }]}
+              style={[styles.close, { borderColor: withAlpha(onPhoto.ink, 0.4) }]}
             >
-              <Text style={{ fontFamily: fonts.body, fontSize: fs(15), lineHeight: fs(18), color: colors.ink }}>
+              <Text style={{ fontFamily: fonts.body, fontSize: fs(15), lineHeight: fs(18), color: onPhoto.ink }}>
                 ✕
               </Text>
             </Pressable>
@@ -92,13 +93,13 @@ export function ExpandedCard({
                 <View style={styles.nameRow}>
                   <Text
                     numberOfLines={2}
-                    style={{ flexShrink: 1, fontFamily: fonts.serif, fontSize: fs(31), lineHeight: fs(33), color: colors.ink }}
+                    style={{ flexShrink: 1, fontFamily: fonts.serif, fontSize: fs(31), lineHeight: fs(33), color: onPhoto.ink }}
                   >
                     {card.display_name}
                   </Text>
                   {card.is_test ? <TestPill /> : null}
                 </View>
-                <Text style={[styles.micro, { fontFamily: fonts.mono, fontSize: fs(9), color: colors.brass, marginTop: 6 }]}>
+                <Text style={[styles.micro, { fontFamily: fonts.mono, fontSize: fs(9), color: onPhoto.brass, marginTop: 6 }]}>
                   {roleLine}
                 </Text>
               </View>
@@ -197,9 +198,9 @@ export function ExpandedCard({
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            style={[styles.closeBar, { borderColor: colors.line, borderRadius: radii.pill }]}
+            style={[styles.closeBar, { borderColor: onPhoto.line, borderRadius: radii.pill }]}
           >
-            <Text style={[styles.micro, { fontFamily: fonts.mono, fontSize: fs(9), color: colors.ink2 }]}>
+            <Text style={[styles.micro, { fontFamily: fonts.mono, fontSize: fs(9), color: onPhoto.ink2 }]}>
               ↓ Close the card
             </Text>
           </Pressable>

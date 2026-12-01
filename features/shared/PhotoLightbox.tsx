@@ -5,6 +5,7 @@
 import { Image } from 'expo-image';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onPhoto } from '../../theme/palette';
 
 type PhotoLightboxProps = {
   uri: string | null;
@@ -32,10 +33,10 @@ export function PhotoLightbox({ uri, visible, onClose }: PhotoLightboxProps) {
           hitSlop={10}
           style={[
             styles.close,
-            { borderColor: colors.ink, backgroundColor: colors.scrim, borderRadius: radii.pill },
+            { borderColor: onPhoto.ink, backgroundColor: colors.scrim, borderRadius: radii.pill },
           ]}
         >
-          <Text style={{ fontFamily: fonts.body, fontSize: fs(16), color: colors.ink }}>✕</Text>
+          <Text style={{ fontFamily: fonts.body, fontSize: fs(16), color: onPhoto.ink }}>✕</Text>
         </Pressable>
       </Pressable>
     </Modal>

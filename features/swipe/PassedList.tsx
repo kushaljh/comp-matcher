@@ -7,6 +7,7 @@
 import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onPhoto } from '../../theme/palette';
 import { useSignedPhotoUrls } from '../shared/photo';
 import { TestPill } from '../shared/TestPill';
 import { withAlpha } from './tint';
@@ -29,7 +30,7 @@ function Initial({ name }: { name: string }) {
     <View
       style={[
         styles.avatar,
-        { backgroundColor: colors.photoBg, borderColor: withAlpha(colors.ink, 0.16) },
+        { backgroundColor: colors.photoBg, borderColor: withAlpha(onPhoto.ink, 0.16) },
       ]}
     >
       <Text
@@ -37,7 +38,7 @@ function Initial({ name }: { name: string }) {
           fontFamily: fonts.serif,
           fontSize: fs(19),
           lineHeight: fs(24),
-          color: withAlpha(colors.ink, 0.34),
+          color: withAlpha(onPhoto.ink, 0.34),
         }}
       >
         {(name.trim()[0] ?? '?').toUpperCase()}

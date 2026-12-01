@@ -2,13 +2,14 @@
 // Sign-out and delete-account live in Settings now (verified working there);
 // this screen only edits the card itself.
 import * as ImagePicker from 'expo-image-picker';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSignedPhotoUrl } from '../../../features/shared/photo';
+import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
+import { pickedPhotoError } from '../../../features/shared/photoChecks';
 import { useIsAdmin } from '../../../features/admin/hooks';
 import { ContactsSection } from '../../../features/profile/components/ContactsSection';
 import { EntriesSection } from '../../../features/profile/components/EntriesSection';
@@ -25,7 +26,7 @@ import {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { colors, fonts, fs, radii } = useTheme();
+  const { colors, fonts, fs } = useTheme();
   const { data: profile, profileId, isLoading, isError, error } = useMyProfile();
   const { data: userId } = useCurrentUserId();
   const { data: isAdmin } = useIsAdmin();
@@ -42,6 +43,7 @@ export default function ProfileScreen() {
   const [city, setCity] = useState('');
   const [stateRegion, setStateRegion] = useState('');
   const [country, setCountry] = useState('');
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile && !initialized) {
@@ -92,8 +94,12 @@ export default function ProfileScreen() {
     country !== (profile.country ?? '');
 
   const pickPhoto = async () => {
+    setPhotoError(null);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      setPhotoError('Photo library permission is required to change your photo.');
+      return;
+    }
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -103,6 +109,11 @@ export default function ProfileScreen() {
     });
     if (result.canceled || !result.assets[0]) return;
 
+    const problem = pickedPhotoError(result.assets[0]);
+    if (problem) {
+      setPhotoError(problem);
+      return;
+    }
     uploadPhoto.mutate(result.assets[0].uri);
   };
 
@@ -146,27 +157,21 @@ export default function ProfileScreen() {
 
         <View style={styles.section}>
           <View style={styles.photoRow}>
-            <Pressable onPress={pickPhoto} disabled={uploadPhoto.isPending}>
-              <View style={[styles.photoTile, { borderColor: colors.brass, borderRadius: radii.rSm }]}>
-                {photoUri ? (
-                  <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                ) : (
-                  <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface2 }]}>
-                    <Text style={{ fontFamily: fonts.serif, fontSize: fs(30), color: colors.brass }}>
-                      {profile.display_name.charAt(0).toUpperCase() || '?'}
-                    </Text>
-                  </View>
-                )}
-                {uploadPhoto.isPending && (
-                  <View style={[styles.photoOverlay, { backgroundColor: colors.scrim }]}>
-                    <ActivityIndicator color={colors.ink} />
-                  </View>
-                )}
-              </View>
-            </Pressable>
+            <ProfilePhotoTile
+              uri={photoUri}
+              initial={profile.display_name}
+              busy={uploadPhoto.isPending}
+              onPress={pickPhoto}
+              decorative
+            />
             <View style={styles.photoText}>
               <Text style={monoLabel}>Portrait</Text>
-              <Pressable onPress={pickPhoto} disabled={uploadPhoto.isPending} style={{ marginTop: 6 }}>
+              <Pressable
+                onPress={pickPhoto}
+                disabled={uploadPhoto.isPending}
+                accessibilityRole="button"
+                style={{ marginTop: 6 }}
+              >
                 <Text
                   style={{
                     fontFamily: fonts.condensedSemi,
@@ -183,6 +188,9 @@ export default function ProfileScreen() {
               </Text>
             </View>
           </View>
+          {photoError ? (
+            <Text style={{ fontFamily: fonts.body, fontSize: fs(13), color: colors.red }}>{photoError}</Text>
+          ) : null}
         </View>
 
         <View style={styles.section}>
@@ -284,31 +292,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
-  },
-  photoTile: {
-    width: 92,
-    aspectRatio: 3 / 4,
-    borderWidth: 1.5,
-    overflow: 'hidden',
-  },
-  photoPlaceholder: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photoOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    opacity: 0.85,
   },
   photoText: {
     flex: 1,

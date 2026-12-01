@@ -9,6 +9,7 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
+import { onPhoto } from '../../theme/palette';
 import { clipThumbnail, CLIP_PLATFORM_LABELS, type ClipPlatform } from '../profile/clipValidation';
 import type { Clip } from './media';
 
@@ -115,14 +116,14 @@ export function ClipGrid({ clips }: { clips: Clip[] }) {
               {thumb ? (
                 <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" />
               ) : null}
-              <View style={[styles.playGlyph, { borderColor: colors.ink, borderRadius: radii.pill }]}>
-                <Text style={{ fontSize: fs(11), color: colors.ink }}>▶</Text>
+              <View style={[styles.playGlyph, { borderColor: onPhoto.ink, borderRadius: radii.pill }]}>
+                <Text style={{ fontSize: fs(11), color: onPhoto.ink }}>▶</Text>
               </View>
               <Text
                 numberOfLines={1}
                 style={[
                   styles.clipLabel,
-                  { fontFamily: fonts.mono, fontSize: fs(8.5), color: colors.ink2 },
+                  { fontFamily: fonts.mono, fontSize: fs(8.5), color: onPhoto.ink2 },
                 ]}
               >
                 {CLIP_PLATFORM_LABELS[clip.platform as ClipPlatform]}

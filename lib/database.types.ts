@@ -623,6 +623,20 @@ export type Database = {
         Args: { p_profile_id: string; p_quota: number }
         Returns: number
       }
+      complete_onboarding: {
+        Args: {
+          p_bio?: string
+          p_city?: string
+          p_contacts: Json
+          p_country?: string
+          p_display_name: string
+          p_history?: Json
+          p_photo_url: string
+          p_state?: string
+          p_values?: string[]
+        }
+        Returns: string
+      }
       create_invite: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Tables"]["invites"]["Row"]

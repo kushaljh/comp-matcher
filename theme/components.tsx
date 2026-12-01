@@ -9,9 +9,10 @@
 //   Card      raised surface with a brass hairline.
 //   Screen    themed page with the 520px phone-shaped canvas kept for web.
 
-import React from 'react';
+import React, { useId } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -119,6 +120,15 @@ type TextFieldProps = TextInputProps & {
 
 export function TextField({ label, error, style, ...rest }: TextFieldProps) {
   const { colors, fonts, fs } = useTheme();
+  // Web only: tie the error text to the input (aria-describedby) and mark the
+  // input invalid, so a screen reader reads the error when the field is
+  // focused, not only when it first appears. Native uses accessibilityHint.
+  // react-native-web renders nativeID as the element's id; RN's own types
+  // don't list these aria props, hence the cast.
+  const errorId = useId();
+  const webErrorProps = (
+    Platform.OS === 'web' && error ? { 'aria-describedby': errorId, 'aria-invalid': true } : {}
+  ) as TextInputProps;
   return (
     <View style={styles.fieldContainer}>
       {label ? (
@@ -145,10 +155,12 @@ export function TextField({ label, error, style, ...rest }: TextFieldProps) {
         // such as contact rows pass one). The error rides along as the hint.
         accessibilityLabel={label}
         accessibilityHint={error}
+        {...webErrorProps}
         {...rest}
       />
       {error ? (
         <Text
+          nativeID={errorId}
           accessibilityLiveRegion="polite"
           style={[styles.errorText, { color: colors.red, fontFamily: fonts.body, fontSize: fs(12) }]}
         >

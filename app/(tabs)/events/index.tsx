@@ -34,6 +34,7 @@ import {
   useUpdateEntryDivision,
 } from '../../../features/events/hooks';
 import { formatDateRangeShort, formatEventDateBlock } from '../../../features/events/format';
+import { userMessage } from '../../../features/shared/userMessage';
 
 const DIVISION_LABELS: Record<Enums<'division'>, string> = {
   novice: 'Novice',
@@ -159,8 +160,7 @@ export default function EventsScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          Couldn&apos;t load events:{' '}
-          {eventsQuery.error instanceof Error ? eventsQuery.error.message : 'unknown error'}
+          {userMessage(eventsQuery.error, "Couldn't load events. Please try again.")}
         </Text>
       </Screen>
     );

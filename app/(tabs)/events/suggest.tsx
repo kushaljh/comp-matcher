@@ -6,6 +6,7 @@ import { useTheme } from '../../../theme/ThemeProvider';
 import { useSuggestEvent } from '../../../features/events/hooks';
 import { DateRangePicker } from '../../../features/events/DateRangePicker';
 import { formatDateRange, isPlausibleUrl } from '../../../features/events/format';
+import { userMessage } from '../../../features/shared/userMessage';
 
 type FormErrors = Partial<
   Record<'name' | 'location' | 'dates' | 'website' | 'facebook' | 'submit', string>
@@ -53,7 +54,7 @@ export default function SuggestEventScreen() {
       });
       setSubmitted(true);
     } catch (err: any) {
-      setErrors({ submit: err?.message ?? 'Could not submit this event.' });
+      setErrors({ submit: userMessage(err, 'Could not submit this event.') });
     }
   }
 

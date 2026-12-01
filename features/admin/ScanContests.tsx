@@ -6,6 +6,7 @@ import { fontSizes, fontWeights, radii, spacing } from '../../theme/tokens';
 import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { Enums } from '../../lib/database.types';
 import { SCRAPE_CONTESTS_ENDPOINT } from './scrapeConfig';
+import { userMessage } from '../shared/userMessage';
 
 export type ContestSuggestion = {
   name: string;
@@ -52,9 +53,7 @@ export function ScanContestsSection({ websiteUrl, onPick }: ScanContestsSectionP
 
       {scanMutation.isError ? (
         <Text style={styles.errorText}>
-          {scanMutation.error instanceof Error
-            ? scanMutation.error.message
-            : 'Could not scan that site.'}
+          {userMessage(scanMutation.error, 'Could not scan that site.')}
         </Text>
       ) : null}
 

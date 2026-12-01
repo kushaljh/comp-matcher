@@ -8,6 +8,7 @@ import { formatDateRange } from '../events/format';
 import type { EventRow } from './api';
 import { useApproveEvent, useRejectEvent } from './hooks';
 import { ScanContestsSection } from './ScanContests';
+import { userMessage } from '../shared/userMessage';
 
 // Inline-confirm pattern for reject (matches features/events/ContestCard.tsx —
 // Alert.alert is a no-op on web, so destructive actions confirm via a local
@@ -26,7 +27,7 @@ export function PendingEventCard({ event }: { event: EventRow }) {
     try {
       await approveMutation.mutateAsync(event.id);
     } catch (err: any) {
-      setError(err?.message ?? 'Could not approve this event.');
+      setError(userMessage(err, 'Could not approve this event.'));
     }
   }
 
@@ -36,7 +37,7 @@ export function PendingEventCard({ event }: { event: EventRow }) {
       await rejectMutation.mutateAsync(event.id);
       setConfirmingReject(false);
     } catch (err: any) {
-      setError(err?.message ?? 'Could not reject this event.');
+      setError(userMessage(err, 'Could not reject this event.'));
       setConfirmingReject(false);
     }
   }

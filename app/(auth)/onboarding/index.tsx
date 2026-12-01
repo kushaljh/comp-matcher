@@ -29,7 +29,6 @@ import { historyRowProblems } from '../../../features/profile/historyValidation'
 import { ValuesField } from '../../../features/auth/ValuesField';
 import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
 import {
-  isNetworkFailure,
   keepPickedPhoto,
   PhotoReadError,
   pickedPhotoError,
@@ -41,6 +40,7 @@ import { useInviterName } from '../../../features/auth/useInviterName';
 import { Button, Card, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { radii, spacing } from '../../../theme/tokens';
+import { userMessage } from '../../../features/shared/userMessage';
 
 // `touched` rides on the row rather than in a parallel array so that removing a
 // contact can't leave the flags pointing at the wrong rows.
@@ -144,7 +144,7 @@ export default function OnboardingScreen() {
       // Android Chrome the original file can stop being readable by then.
       setPhotoUri(await keepPickedPhoto(result.assets[0]));
     } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : "We couldn't read that photo. Please choose another.");
+      setPhotoError(userMessage(err, "We couldn't read that photo. Please choose another."));
     }
   }
 
@@ -292,10 +292,8 @@ export default function OnboardingScreen() {
         setPhotoError(err.message);
         setShowErrors(true);
         setSubmitError(err.message);
-      } else if (isNetworkFailure(err)) {
-        setSubmitError("Couldn't reach Dance Matchr. Check your connection, then press Finish again.");
       } else {
-        setSubmitError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+        setSubmitError(userMessage(err));
       }
     } finally {
       setSubmitting(false);

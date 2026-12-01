@@ -11,7 +11,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSignedPhotoUrls } from '../../shared/photo';
-import { isNetworkFailure, keepPickedPhoto, pickedPhotoError } from '../../shared/photoChecks';
+import { keepPickedPhoto, pickedPhotoError } from '../../shared/photoChecks';
 import { MAX_CLIPS, MAX_EXTRA_PHOTOS } from '../../shared/media';
 import { CLIP_PLATFORM_LABELS, validateClipUrl, type ClipPlatform } from '../clipValidation';
 import {
@@ -22,6 +22,7 @@ import {
   useMyClips,
   useMyGalleryPhotos,
 } from '../hooks';
+import { userMessage } from '../../shared/userMessage';
 
 export function MediaSection({
   profileId,
@@ -85,18 +86,11 @@ export function MediaSection({
     try {
       uri = await keepPickedPhoto(result.assets[0]);
     } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : "We couldn't read that photo. Please choose another.");
+      setPhotoError(userMessage(err, "We couldn't read that photo. Please choose another."));
       return;
     }
     addPhoto.mutate(uri, {
-      onError: (err) =>
-        setPhotoError(
-          isNetworkFailure(err)
-            ? "Couldn't reach Dance Matchr. Check your connection and try again."
-            : err instanceof Error
-              ? err.message
-              : "Couldn't add that photo. Please try again."
-        ),
+      onError: (err) => setPhotoError(userMessage(err, "Couldn't add that photo. Please try again.")),
     });
   }
 

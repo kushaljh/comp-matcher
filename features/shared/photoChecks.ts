@@ -92,17 +92,4 @@ export async function readLocalPhotoBytes(uri: string): Promise<ArrayBuffer> {
   }
 }
 
-/**
- * True for a request that never got a response: offline, DNS, a blocked
- * request. Matched on the message, not the type: supabase-js catches the
- * browser's TypeError and re-wraps it (StorageUnknownError, PostgrestError
- * whose message is "TypeError: Failed to fetch"), so `instanceof TypeError`
- * misses most real cases.
- */
-export function isNetworkFailure(err: unknown): boolean {
-  const message = (err as { message?: unknown } | null)?.message;
-  return (
-    typeof message === 'string' &&
-    /failed to fetch|network ?request failed|networkerror|load failed/i.test(message)
-  );
-}
+export { isNetworkFailure } from './userMessage';

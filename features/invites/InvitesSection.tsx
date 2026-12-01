@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useCreateInvite, useDeleteInvite, useInvitesRemaining, useMyInvites } from './hooks';
 import { shareInvite } from './inviteLink';
 import type { InviteRow } from './api';
+import { userMessage } from '../shared/userMessage';
 
 function InviteRowView({ invite }: { invite: InviteRow }) {
   const { colors, fonts, fs, radii } = useTheme();
@@ -141,9 +142,7 @@ export function InvitesSection() {
 
       {createInvite.isError ? (
         <Text style={[styles.message, { fontFamily: fonts.body, fontSize: fs(13), color: colors.red }]}>
-          {createInvite.error instanceof Error
-            ? createInvite.error.message
-            : 'Could not create an invite.'}
+          {userMessage(createInvite.error, 'Could not create an invite.')}
         </Text>
       ) : null}
 

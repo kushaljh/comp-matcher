@@ -14,6 +14,7 @@ import type { InviteRow } from '../invites/api';
 import { useAllInvites, useCreateInvite, useDeleteInvite } from '../invites/hooks';
 import { shareInvite } from '../invites/inviteLink';
 import { confirmAsync } from '../profile/confirm';
+import { userMessage } from '../shared/userMessage';
 
 // Admins delete any invite, not just their own (invites_admin_delete). The
 // confirm copy splits on whether the code was claimed, because the two cases
@@ -76,9 +77,7 @@ export function InvitesPanel() {
 
       {createInvite.isError ? (
         <Text style={styles.error}>
-          {createInvite.error instanceof Error
-            ? createInvite.error.message
-            : 'Could not create an invite.'}
+          {userMessage(createInvite.error, 'Could not create an invite.')}
         </Text>
       ) : null}
 

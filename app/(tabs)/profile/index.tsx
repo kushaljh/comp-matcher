@@ -9,11 +9,7 @@ import { Button, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSignedPhotoUrl } from '../../../features/shared/photo';
 import { ProfilePhotoTile } from '../../../features/shared/ProfilePhotoTile';
-import {
-  isNetworkFailure,
-  keepPickedPhoto,
-  pickedPhotoError,
-} from '../../../features/shared/photoChecks';
+import { keepPickedPhoto, pickedPhotoError } from '../../../features/shared/photoChecks';
 import { useIsAdmin } from '../../../features/admin/hooks';
 import { ContactsSection } from '../../../features/profile/components/ContactsSection';
 import { EntriesSection } from '../../../features/profile/components/EntriesSection';
@@ -26,6 +22,7 @@ import {
   useUpdateProfile,
   useUploadPhoto,
 } from '../../../features/profile/hooks';
+import { userMessage } from '../../../features/shared/userMessage';
 
 
 export default function ProfileScreen() {
@@ -73,7 +70,7 @@ export default function ProfileScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          {error instanceof Error ? error.message : 'Could not load your profile.'}
+          {userMessage(error, 'Could not load your profile.')}
         </Text>
       </Screen>
     );
@@ -122,18 +119,11 @@ export default function ProfileScreen() {
     try {
       uri = await keepPickedPhoto(result.assets[0]);
     } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : "We couldn't read that photo. Please choose another.");
+      setPhotoError(userMessage(err, "We couldn't read that photo. Please choose another."));
       return;
     }
     uploadPhoto.mutate(uri, {
-      onError: (err) =>
-        setPhotoError(
-          isNetworkFailure(err)
-            ? "Couldn't reach Dance Matchr. Check your connection and try again."
-            : err instanceof Error
-              ? err.message
-              : "Couldn't save that photo. Please try again."
-        ),
+      onError: (err) => setPhotoError(userMessage(err, "Couldn't save that photo. Please try again.")),
     });
   };
 

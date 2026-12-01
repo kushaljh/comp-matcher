@@ -15,23 +15,19 @@
 // Readable 4xx messages from the auth server ("Invalid login credentials",
 // the invite hook's "You need a valid invite code") are passed through.
 
+import { CANT_REACH_SERVER, isNetworkFailure, userMessage } from '../shared/userMessage';
+
 type AuthLikeError = { message?: string; status?: number; name?: string } | null | undefined;
 
 export function authErrorMessage(error: AuthLikeError, fallback: string): string {
-  const message = error?.message?.trim() ?? '';
-  const status = error?.status ?? 0;
-
   // No response at all: offline, DNS, CORS, a blocked request.
-  if (status === 0 && /fetch|network|load failed/i.test(message)) {
-    return "Couldn't reach Dance Matchr. Check your connection and try again.";
-  }
+  if (isNetworkFailure(error)) return CANT_REACH_SERVER;
 
   // A server error never carries a message meant for people ("{}",
   // "Database error saving new user"), so the screen's fallback is better.
-  if (status >= 500) return fallback;
+  if ((error?.status ?? 0) >= 500) return fallback;
 
-  // Anything that looks like serialized JSON or is empty isn't readable either.
-  if (!message || /^[[{].*[\]}]$/s.test(message)) return fallback;
-
-  return message;
+  // Everything else goes through the app-wide gate: readable messages pass,
+  // technical or JSON-looking ones become the fallback.
+  return userMessage(error, fallback);
 }

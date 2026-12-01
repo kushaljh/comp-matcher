@@ -16,6 +16,7 @@ import { Button, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSubmitFeedback } from '../../../features/feedback/hooks';
 import type { Enums } from '../../../lib/database.types';
+import { userMessage } from '../../../features/shared/userMessage';
 
 type Category = Enums<'feedback_category'>;
 
@@ -79,7 +80,7 @@ export default function FeedbackScreen() {
       await submitFeedback.mutateAsync({ category, message: message.trim() });
       setSubmitted(true);
     } catch (err: any) {
-      setErrors({ submit: err?.message ?? 'Could not send your feedback.' });
+      setErrors({ submit: userMessage(err, 'Could not send your feedback.') });
     }
   }
 

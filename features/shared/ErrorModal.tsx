@@ -15,23 +15,26 @@
 //                     mutation). Opens the modal once per new error and
 //                     returns the readable text, or null.
 //
-// One modal at a time: while it is open, further reports are dropped rather
-// than stacked, so a burst of failing requests shows one interruption.
+// One modal at a time. A report from a catch block while it is open is
+// dropped (a burst of failing requests shows one interruption); an error read
+// during render waits and is shown once the open modal closes.
 
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { CANT_REACH_SERVER, isNetworkFailure, readableMessage } from './userMessage';
 
 type ModalRequest = { body: string; retry?: () => void };
 
-const ErrorModalContext = createContext<(request: ModalRequest) => void>(() => {});
+type ErrorModalApi = { open: (request: ModalRequest) => boolean; isOpen: boolean };
+const ErrorModalContext = createContext<ErrorModalApi>({ open: () => false, isOpen: false });
 
 /** "Couldn't send your feedback." -> "Couldn't send your feedback. Please try again." */
 function withTryAgain(text: string): string {
   const trimmed = text.trim();
-  if (/try again/i.test(trimmed)) return trimmed;
+  // Already tells them what to do next ("…Please choose another.").
+  if (/try again|please/i.test(trimmed)) return trimmed;
   return `${trimmed.replace(/[.!]?$/, '.')} Please try again.`;
 }
 
@@ -42,19 +45,28 @@ function bodyFor(err: unknown, context: string): string {
 export function ErrorModalProvider({ children }: { children: React.ReactNode }) {
   const { colors, fonts, fs, radii } = useTheme();
   const [request, setRequest] = useState<ModalRequest | null>(null);
+  // Mirrors `request` synchronously, so open() can answer "did it open?".
+  const current = useRef<ModalRequest | null>(null);
 
   const open = useCallback((next: ModalRequest) => {
-    setRequest((current) => current ?? next);
+    if (current.current) return false;
+    current.current = next;
+    setRequest(next);
+    return true;
   }, []);
-  const close = useCallback(() => setRequest(null), []);
-  const retry = useCallback(() => {
-    const again = request?.retry;
+  const close = useCallback(() => {
+    current.current = null;
     setRequest(null);
+  }, []);
+  const retry = useCallback(() => {
+    const again = current.current?.retry;
+    close();
     again?.();
-  }, [request]);
+  }, [close]);
+  const api = useMemo(() => ({ open, isOpen: request !== null }), [open, request]);
 
   return (
-    <ErrorModalContext.Provider value={open}>
+    <ErrorModalContext.Provider value={api}>
       {children}
       <Modal visible={request !== null} transparent animationType="fade" onRequestClose={close}>
         <View style={[styles.backdrop, { backgroundColor: colors.scrim }]}>
@@ -119,7 +131,7 @@ export function ErrorModalProvider({ children }: { children: React.ReactNode }) 
  * ("Couldn't send your feedback.") and becomes the modal's body.
  */
 export function useReportError() {
-  const open = useContext(ErrorModalContext);
+  const { open } = useContext(ErrorModalContext);
   return useCallback(
     (err: unknown, context = "That didn't work.", retry?: () => void): string | null => {
       const readable = readableMessage(err);
@@ -141,20 +153,26 @@ export function useErrorModalFor(
   context: string,
   options: { reload?: boolean } = {}
 ): string | null {
-  const open = useContext(ErrorModalContext);
+  const { open, isOpen } = useContext(ErrorModalContext);
   const queryClient = useQueryClient();
   const reported = useRef<unknown>(null);
   const { reload = false } = options;
 
   useEffect(() => {
     if (!error || reported.current === error) return;
-    reported.current = error;
-    if (readableMessage(error)) return;
-    open({
+    if (readableMessage(error)) {
+      reported.current = error;
+      return;
+    }
+    // Another error's modal is showing: wait. `isOpen` is a dependency, so
+    // this runs again when it closes, and only then counts as reported.
+    if (isOpen) return;
+    const opened = open({
       body: bodyFor(error, context),
       retry: reload ? () => void queryClient.refetchQueries({ type: 'active' }) : undefined,
     });
-  }, [error, context, reload, open, queryClient]);
+    if (opened) reported.current = error;
+  }, [error, context, reload, open, isOpen, queryClient]);
 
   return readableMessage(error);
 }

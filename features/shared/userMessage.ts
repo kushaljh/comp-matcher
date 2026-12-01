@@ -2,25 +2,29 @@
 //
 // Screens used to show `err.message` as-is, so dancers saw whatever the
 // browser, supabase-js or Postgres happened to say: "Failed to fetch",
-// "TypeError: …", "{}", "duplicate key value violates unique constraint …".
-// None of that tells a person what to do. Every place that puts an error on
-// screen goes through userMessage() instead:
+// "TypeError: …", "{}", "duplicate key value violates unique constraint …",
+// a gateway's "error code: 502". readableMessage() decides, in one place,
+// whether a message was written for people:
 //
-//   - no response at all (offline, DNS, a blocked request)
-//       -> "Couldn't reach Dance Matchr. Check your connection and try again."
-//   - anything technical, empty, or JSON-shaped
-//       -> the screen's fallback, "Something went wrong. Please try again."
-//          unless the screen passes a more specific one
-//   - messages written for people pass through: the ones our own RPCs and
-//     triggers raise ("That invite code is not valid, or it has already been
-//     used.", "You have used all of your invites.") and readable auth errors
-//     ("Invalid login credentials").
+//   - readable  -> shown inline next to what failed (our own RPC and trigger
+//                  sentences, readable auth errors, "We couldn't read that
+//                  photo…")
+//   - otherwise -> null, and features/shared/ErrorModal.tsx shows the
+//                  "Something went wrong" modal instead
 //
-// When adding a `raise exception` meant for users, write it as a sentence a
-// dancer can act on; it will be shown verbatim. Anything that matches
-// TECHNICAL below is hidden behind the fallback.
+// Database errors are ALLOW-LISTED, not filtered. supabase-js hands back a
+// plain object built from the response body ({message, details, hint, code},
+// or just {message: <raw body>} for a non-JSON gateway page) and does not
+// carry the HTTP status, so a 5xx can't be recognised by status. Instead a
+// database error is readable only if its SQLSTATE `code` is one our own
+// migrations raise with (OUR_SQLSTATES) AND its text isn't technical —
+// Postgres reuses some of those codes for its own errors ("… violates check
+// constraint …", "… row-level security policy …"), which TECHNICAL catches.
+//
+// When adding a `raise exception` meant for users: write it as a sentence a
+// dancer can act on, and raise it with one of OUR_SQLSTATES (the default,
+// P0001, counts). Anything else from the database becomes the modal.
 
-export const SOMETHING_WENT_WRONG = 'Something went wrong. Please try again.';
 export const CANT_REACH_SERVER = "Couldn't reach Dance Matchr. Check your connection and try again.";
 
 /**
@@ -50,16 +54,12 @@ const TECHNICAL = new RegExp(
     'internal server error|bad gateway|service unavailable|gateway timeout',
     'status code|^\\d{3}\\b',
     '^not (authorized|authenticated)$',
+    '^error code|statement timeout|canceling statement|upstream|connect error|reset before headers',
+    '<html|<!doctype|timed out|could not fetch that page',
   ].join('|'),
   'i'
 );
 
-export function userMessage(err: unknown, fallback: string = SOMETHING_WENT_WRONG): string {
-  if (isNetworkFailure(err)) return CANT_REACH_SERVER;
-  const message = messageOf(err).trim();
-  if (!message || TECHNICAL.test(message)) return fallback;
-  return message;
-}
 
 function messageOf(err: unknown): string {
   if (typeof err === 'string') return err;
@@ -79,7 +79,21 @@ export function readableMessage(err: unknown): string | null {
   if (!err || isNetworkFailure(err)) return null;
   const status = (err as { status?: unknown }).status;
   if (typeof status === 'number' && status >= 500) return null;
+  // A database error: a plain object, not an Error instance (supabase-js
+  // builds these from the response body). Readable only if raised by us.
+  if (typeof err === 'object' && !(err instanceof Error)) {
+    const code = (err as { code?: unknown }).code;
+    if (typeof code !== 'string' || !OUR_SQLSTATES.has(code)) return null;
+  }
   const message = messageOf(err).trim();
   if (!message || TECHNICAL.test(message)) return null;
   return message;
 }
+
+/**
+ * The SQLSTATEs our migrations raise user-facing sentences with: P0001 (plain
+ * `raise exception`), P0002 no_data_found, 22023 invalid_parameter_value,
+ * 23514 check_violation, 28000 invalid_authorization_specification,
+ * 42501 insufficient_privilege.
+ */
+const OUR_SQLSTATES = new Set(['P0001', 'P0002', '22023', '23514', '28000', '42501']);

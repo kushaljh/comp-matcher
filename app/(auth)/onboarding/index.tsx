@@ -292,7 +292,6 @@ export default function OnboardingScreen() {
         setPhotoUri(null);
         setPhotoError(err.message);
         setShowErrors(true);
-        setSubmitError(err.message);
       } else {
         setSubmitError(reportError(err, "We couldn't save your profile."));
       }

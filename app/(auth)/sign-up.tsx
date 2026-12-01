@@ -25,6 +25,14 @@ export default function SignUpScreen() {
       setError('Enter the invite code a member shared with you.');
       return;
     }
+    if (!email.trim()) {
+      setError('Enter your email address.');
+      return;
+    }
+    if (!password) {
+      setError('Choose a password.');
+      return;
+    }
     setLoading(true);
     // A bad code is meant to be refused by the before_user_created hook
     // (hook_require_invite) with a readable 403, which passes straight
@@ -133,7 +141,7 @@ export default function SignUpScreen() {
           title="Sign up"
           onPress={handleSignUp}
           loading={loading}
-          disabled={!inviteCode.trim() || !email.trim() || !password}
+          disabled={loading}
         />
         <Link href="/(auth)/sign-in" style={[styles.link, { color: colors.brass, fontFamily: fonts.body, fontSize: fs(14) }]}>
           Already have an account? Sign in

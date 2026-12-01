@@ -19,7 +19,12 @@ async function scrapeContests(websiteUrl: string): Promise<ContestSuggestion[]> 
   );
   const body = await res.json().catch(() => null);
   if (!body?.ok) {
-    throw new Error(body?.error ?? `Scan failed (status ${res.status}).`);
+    // The scraper's 4xx messages are written for people ("Not a valid URL.");
+    // its 5xx ones carry raw upstream text and status codes. Carrying the
+    // status lets readableMessage send 5xx (and an unreadable body) to the
+    // "Something went wrong" modal instead of printing it.
+    const status = res.ok || !body ? Math.max(res.status, 500) : res.status;
+    throw Object.assign(new Error(body?.error ?? "Couldn't scan that site."), { status });
   }
   return body.contests as ContestSuggestion[];
 }

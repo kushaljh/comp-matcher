@@ -9,13 +9,14 @@ import { formatDateRange } from '../events/format';
 import type { ContestRow, EventRow } from './api';
 import { useAddContest, useAdminContestsForEvent, useDeleteContest } from './hooks';
 import { ScanContestsSection } from './ScanContests';
-import { userMessage } from '../shared/userMessage';
+import { useReportError } from '../shared/ErrorModal';
 
 const DIVISIONS = Constants.public.Enums.division;
 
 // One contest row: name + division chips + an inline-confirm delete (matches
 // features/events/ContestCard.tsx's established confirm pattern).
 function ContestRowItem({ contest, eventId }: { contest: ContestRow; eventId: string }) {
+  const reportError = useReportError();
   const colors = useAdminColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const deleteMutation = useDeleteContest(eventId);
@@ -28,7 +29,7 @@ function ContestRowItem({ contest, eventId }: { contest: ContestRow; eventId: st
       await deleteMutation.mutateAsync(contest.id);
       setConfirmingDelete(false);
     } catch (err: any) {
-      setError(userMessage(err, 'Could not delete this contest.'));
+      setError(reportError(err, 'Could not delete this contest.'));
       setConfirmingDelete(false);
     }
   }
@@ -65,6 +66,7 @@ function ContestRowItem({ contest, eventId }: { contest: ContestRow; eventId: st
 }
 
 export function ApprovedEventCard({ event }: { event: EventRow }) {
+  const reportError = useReportError();
   const colors = useAdminColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: contests, isLoading: contestsLoading } = useAdminContestsForEvent(event.id);
@@ -95,7 +97,7 @@ export function ApprovedEventCard({ event }: { event: EventRow }) {
       setDivisions([]);
       setAdding(false);
     } catch (err: any) {
-      setError(userMessage(err, 'Could not add this contest.'));
+      setError(reportError(err, 'Could not add this contest.'));
     }
   }
 

@@ -14,7 +14,7 @@ import type { InviteRow } from '../invites/api';
 import { useAllInvites, useCreateInvite, useDeleteInvite } from '../invites/hooks';
 import { shareInvite } from '../invites/inviteLink';
 import { confirmAsync } from '../profile/confirm';
-import { userMessage } from '../shared/userMessage';
+import { useErrorModalFor } from '../shared/ErrorModal';
 
 // Admins delete any invite, not just their own (invites_admin_delete). The
 // confirm copy splits on whether the code was claimed, because the two cases
@@ -53,6 +53,7 @@ export function InvitesPanel() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { data: invites, isLoading } = useAllInvites();
   const createInvite = useCreateInvite();
+  const createError = useErrorModalFor(createInvite.error, "Couldn't create an invite.");
 
   // See the note in DeleteInviteButton: a spent code is one with a
   // redeemed_at, whether or not the account that spent it still exists.
@@ -75,9 +76,9 @@ export function InvitesPanel() {
         />
       </View>
 
-      {createInvite.isError ? (
+      {createInvite.isError && createError ? (
         <Text style={styles.error}>
-          {userMessage(createInvite.error, 'Could not create an invite.')}
+          {createError}
         </Text>
       ) : null}
 

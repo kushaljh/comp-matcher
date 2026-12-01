@@ -17,9 +17,10 @@ import { signOut } from '../../features/auth/api';
 import { useRedeemInvite } from '../../features/invites/hooks';
 import { Button, Screen, TextField } from '../../theme/components';
 import { useTheme } from '../../theme/ThemeProvider';
-import { userMessage } from '../../features/shared/userMessage';
+import { useReportError } from '../../features/shared/ErrorModal';
 
 export default function InviteScreen() {
+  const reportError = useReportError();
   const { colors, fonts, fs } = useTheme();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export default function InviteScreen() {
       // what moves AuthGate on, exactly like onboarding does with its
       // has-profile query.
     } catch (err) {
-      setError(userMessage(err, 'That code could not be redeemed.'));
+      setError(reportError(err, 'That code could not be redeemed.'));
     }
   }
 

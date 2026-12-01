@@ -34,7 +34,7 @@ import {
   useUpdateEntryDivision,
 } from '../../../features/events/hooks';
 import { formatDateRangeShort, formatEventDateBlock } from '../../../features/events/format';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useErrorModalFor } from '../../../features/shared/ErrorModal';
 
 const DIVISION_LABELS: Record<Enums<'division'>, string> = {
   novice: 'Novice',
@@ -53,6 +53,7 @@ export default function EventsScreen() {
   const { colors, fonts, fs, radii } = useTheme();
 
   const eventsQuery = useApprovedEvents();
+  const loadError = useErrorModalFor(eventsQuery.error, "Couldn't load events.", { reload: true });
   const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
   const eventIds = useMemo(() => events.map((e) => e.id), [events]);
 
@@ -160,7 +161,7 @@ export default function EventsScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          {userMessage(eventsQuery.error, "Couldn't load events. Please try again.")}
+          {loadError ?? "Couldn't load events."}
         </Text>
       </Screen>
     );

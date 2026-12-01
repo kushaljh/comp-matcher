@@ -8,7 +8,7 @@ import { TestPill } from '../../../features/shared/TestPill';
 import { formatRelativeTime } from '../../../features/matches/format';
 import { useMatches } from '../../../features/matches/hooks';
 import type { MatchListItem } from '../../../features/matches/api';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useErrorModalFor } from '../../../features/shared/ErrorModal';
 
 type EventGroup = {
   eventId: string;
@@ -45,6 +45,7 @@ export default function MatchesScreen() {
   const router = useRouter();
   const { colors, fonts, fs, radii } = useTheme();
   const { data: matches, isLoading, isError, error } = useMatches();
+  const loadError = useErrorModalFor(error, "Couldn't load your matches.", { reload: true });
   // One signing call for every avatar on the card; stored values are paths.
   const photos = useSignedPhotoUrls((matches ?? []).map((m) => m.otherProfile.photoUrl));
 
@@ -60,7 +61,7 @@ export default function MatchesScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          {userMessage(error, 'Could not load matches.')}
+          {loadError ?? "Couldn't load your matches."}
         </Text>
       </Screen>
     );

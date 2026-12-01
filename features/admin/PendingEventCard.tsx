@@ -8,12 +8,13 @@ import { formatDateRange } from '../events/format';
 import type { EventRow } from './api';
 import { useApproveEvent, useRejectEvent } from './hooks';
 import { ScanContestsSection } from './ScanContests';
-import { userMessage } from '../shared/userMessage';
+import { useReportError } from '../shared/ErrorModal';
 
 // Inline-confirm pattern for reject (matches features/events/ContestCard.tsx —
 // Alert.alert is a no-op on web, so destructive actions confirm via a local
 // toggled state + inline Confirm/Cancel row rather than a native alert).
 export function PendingEventCard({ event }: { event: EventRow }) {
+  const reportError = useReportError();
   const colors = useAdminColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const approveMutation = useApproveEvent();
@@ -27,7 +28,7 @@ export function PendingEventCard({ event }: { event: EventRow }) {
     try {
       await approveMutation.mutateAsync(event.id);
     } catch (err: any) {
-      setError(userMessage(err, 'Could not approve this event.'));
+      setError(reportError(err, 'Could not approve this event.'));
     }
   }
 
@@ -37,7 +38,7 @@ export function PendingEventCard({ event }: { event: EventRow }) {
       await rejectMutation.mutateAsync(event.id);
       setConfirmingReject(false);
     } catch (err: any) {
-      setError(userMessage(err, 'Could not reject this event.'));
+      setError(reportError(err, 'Could not reject this event.'));
       setConfirmingReject(false);
     }
   }

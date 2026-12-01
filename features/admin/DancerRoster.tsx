@@ -26,7 +26,7 @@ import {
   useSetInviteQuota,
   useSetSuspended,
 } from './hooks';
-import { userMessage } from '../shared/userMessage';
+import { useReportError } from '../shared/ErrorModal';
 
 const PLATFORM_LABELS: Record<string, string> = {
   instagram: 'Instagram',
@@ -109,6 +109,7 @@ function ContactList({ profileId, enabled }: { profileId: string; enabled: boole
 }
 
 function QuotaControl({ dancer }: { dancer: RosterRow }) {
+  const reportError = useReportError();
   const colors = useAdminColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const setQuota = useSetInviteQuota();
@@ -119,7 +120,7 @@ function QuotaControl({ dancer }: { dancer: RosterRow }) {
     try {
       await setQuota.mutateAsync({ profileId: dancer.profile_id, quota: next });
     } catch (err: any) {
-      setError(userMessage(err, 'Could not change their invites.'));
+      setError(reportError(err, 'Could not change their invites.'));
     }
   }
 
@@ -160,6 +161,7 @@ function QuotaControl({ dancer }: { dancer: RosterRow }) {
 }
 
 function DancerCard({ dancer }: { dancer: RosterRow }) {
+  const reportError = useReportError();
   const colors = useAdminColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const setSuspended = useSetSuspended();
@@ -184,7 +186,7 @@ function DancerCard({ dancer }: { dancer: RosterRow }) {
     } catch (err: any) {
       // The RPC raises for a non-admin caller and for self-suspension; surface
       // whatever it said rather than a generic failure.
-      setError(userMessage(err, 'Could not change this account.'));
+      setError(reportError(err, 'Could not change this account.'));
       setConfirming(false);
     }
   }

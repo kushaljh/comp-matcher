@@ -9,7 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ContactPlatform } from '../../../features/auth/api';
 import { submitOnboarding } from '../../../features/auth/api';
 import { CONTACT_PLATFORMS, PLATFORM_LABELS } from '../../../features/auth/constants';
@@ -20,6 +20,7 @@ import {
   liveContactError,
 } from '../../../features/profile/contactField';
 import { ValuesField } from '../../../features/auth/ValuesField';
+import { PortraitTile } from '../../../features/shared/PortraitTile';
 import { useSession } from '../../../features/auth/SessionProvider';
 import { hasProfileQueryKey } from '../../../features/auth/useHasProfile';
 import { Button, Card, Screen, TextField } from '../../../theme/components';
@@ -254,13 +255,7 @@ export default function OnboardingScreen() {
         <Card style={styles.card}>
           <Text style={sectionLabel}>Photo</Text>
           <View style={styles.photoRow}>
-            {photoUri ? (
-              <Image source={{ uri: photoUri }} style={styles.photoPreview} />
-            ) : (
-              <View style={[styles.photoPreview, styles.photoPlaceholder, { backgroundColor: colors.surface2, borderColor: colors.line }]}>
-                <Text style={{ fontFamily: fonts.body, fontSize: fs(12), color: colors.ink2 }}>No photo</Text>
-              </View>
-            )}
+            <PortraitTile uri={photoUri} initial={displayName.trim()} onPress={handlePickPhoto} />
             <Button title={photoUri ? 'Change photo' : 'Choose photo'} variant="secondary" onPress={handlePickPhoto} />
           </View>
           {photoError ? <Text style={errorText}>{photoError}</Text> : null}
@@ -388,12 +383,6 @@ const styles = StyleSheet.create({
   content: { paddingVertical: spacing.xl, gap: spacing.md },
   card: { gap: spacing.sm },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  photoPreview: { width: 72, height: 72, borderRadius: radii.pill },
-  photoPlaceholder: {
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
     paddingVertical: spacing.xs,

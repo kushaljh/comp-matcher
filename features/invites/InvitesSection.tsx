@@ -11,7 +11,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useCreateInvite, useDeleteInvite, useInvitesRemaining, useMyInvites } from './hooks';
 import { shareInvite } from './inviteLink';
 import type { InviteRow } from './api';
-import { userMessage } from '../shared/userMessage';
+import { useErrorModalFor } from '../shared/ErrorModal';
 
 function InviteRowView({ invite }: { invite: InviteRow }) {
   const { colors, fonts, fs, radii } = useTheme();
@@ -104,6 +104,7 @@ export function InvitesSection() {
   const { data: invites } = useMyInvites();
   const { data: remaining } = useInvitesRemaining();
   const createInvite = useCreateInvite();
+  const createError = useErrorModalFor(createInvite.error, "Couldn't create an invite.");
 
   const unlimited = remaining === -1;
   const canCreate = unlimited || (remaining ?? 0) > 0;
@@ -140,9 +141,9 @@ export function InvitesSection() {
         )}
       </View>
 
-      {createInvite.isError ? (
+      {createInvite.isError && createError ? (
         <Text style={[styles.message, { fontFamily: fonts.body, fontSize: fs(13), color: colors.red }]}>
-          {userMessage(createInvite.error, 'Could not create an invite.')}
+          {createError}
         </Text>
       ) : null}
 

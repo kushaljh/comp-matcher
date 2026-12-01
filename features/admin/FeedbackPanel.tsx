@@ -12,7 +12,7 @@ import { fontSizes, fontWeights, spacing } from '../../theme/tokens';
 import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { FeedbackRow } from './api';
 import { useAdminFeedback, useSetFeedbackStatus } from './hooks';
-import { userMessage } from '../shared/userMessage';
+import { useErrorModalFor } from '../shared/ErrorModal';
 
 const CATEGORY_LABELS: Record<string, string> = {
   bug: 'Bug',
@@ -24,6 +24,7 @@ function FeedbackCard({ item }: { item: FeedbackRow }) {
   const colors = useAdminColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const setStatus = useSetFeedbackStatus();
+  const statusError = useErrorModalFor(setStatus.error, "Couldn't update this note.");
   const resolved = item.status === 'resolved';
 
   return (
@@ -49,9 +50,9 @@ function FeedbackCard({ item }: { item: FeedbackRow }) {
           disabled={setStatus.isPending}
         />
       </View>
-      {setStatus.isError ? (
+      {setStatus.isError && statusError ? (
         <Text style={styles.error}>
-          {userMessage(setStatus.error, 'Could not update this note.')}
+          {statusError}
         </Text>
       ) : null}
     </Card>

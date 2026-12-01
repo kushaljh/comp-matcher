@@ -22,7 +22,7 @@ import {
   useMyClips,
   useMyGalleryPhotos,
 } from '../hooks';
-import { userMessage } from '../../shared/userMessage';
+import { useReportError } from '../../shared/ErrorModal';
 
 export function MediaSection({
   profileId,
@@ -31,6 +31,7 @@ export function MediaSection({
   profileId: string | undefined;
   userId: string | undefined;
 }) {
+  const reportError = useReportError();
   const { colors, fonts, fs, radii } = useTheme();
 
   const { data: photos } = useMyGalleryPhotos(profileId);
@@ -86,11 +87,11 @@ export function MediaSection({
     try {
       uri = await keepPickedPhoto(result.assets[0]);
     } catch (err) {
-      setPhotoError(userMessage(err, "We couldn't read that photo. Please choose another."));
+      setPhotoError(reportError(err, "We couldn't read that photo. Please choose another."));
       return;
     }
     addPhoto.mutate(uri, {
-      onError: (err) => setPhotoError(userMessage(err, "Couldn't add that photo. Please try again.")),
+      onError: (err) => setPhotoError(reportError(err, "Couldn't add that photo. Please try again.")),
     });
   }
 

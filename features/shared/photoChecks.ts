@@ -91,5 +91,3 @@ export async function readLocalPhotoBytes(uri: string): Promise<ArrayBuffer> {
     throw new PhotoReadError();
   }
 }
-
-export { isNetworkFailure } from './userMessage';

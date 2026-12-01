@@ -22,13 +22,16 @@ import {
   useUpdateProfile,
   useUploadPhoto,
 } from '../../../features/profile/hooks';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useReportError } from '../../../features/shared/ErrorModal';
+import { useErrorModalFor } from '../../../features/shared/ErrorModal';
 
 
 export default function ProfileScreen() {
+  const reportError = useReportError();
   const router = useRouter();
   const { colors, fonts, fs } = useTheme();
   const { data: profile, profileId, isLoading, isError, error } = useMyProfile();
+  const loadError = useErrorModalFor(error, "Couldn't load your profile.", { reload: true });
   const { data: userId } = useCurrentUserId();
   const { data: isAdmin } = useIsAdmin();
 
@@ -70,7 +73,7 @@ export default function ProfileScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          {userMessage(error, 'Could not load your profile.')}
+          {loadError ?? "Couldn't load your profile."}
         </Text>
       </Screen>
     );
@@ -119,11 +122,11 @@ export default function ProfileScreen() {
     try {
       uri = await keepPickedPhoto(result.assets[0]);
     } catch (err) {
-      setPhotoError(userMessage(err, "We couldn't read that photo. Please choose another."));
+      setPhotoError(reportError(err, "We couldn't read that photo. Please choose another."));
       return;
     }
     uploadPhoto.mutate(uri, {
-      onError: (err) => setPhotoError(userMessage(err, "Couldn't save that photo. Please try again.")),
+      onError: (err) => setPhotoError(reportError(err, "Couldn't save that photo. Please try again.")),
     });
   };
 

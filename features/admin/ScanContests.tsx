@@ -6,7 +6,7 @@ import { fontSizes, fontWeights, radii, spacing } from '../../theme/tokens';
 import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { Enums } from '../../lib/database.types';
 import { SCRAPE_CONTESTS_ENDPOINT } from './scrapeConfig';
-import { userMessage } from '../shared/userMessage';
+import { useErrorModalFor } from '../shared/ErrorModal';
 
 export type ContestSuggestion = {
   name: string;
@@ -41,6 +41,7 @@ export function ScanContestsSection({ websiteUrl, onPick }: ScanContestsSectionP
     mutationFn: () => scrapeContests(websiteUrl),
     onSuccess: setSuggestions,
   });
+  const scanError = useErrorModalFor(scanMutation.error, "Couldn't scan that site.");
 
   return (
     <View style={styles.wrap}>
@@ -51,9 +52,9 @@ export function ScanContestsSection({ websiteUrl, onPick }: ScanContestsSectionP
         loading={scanMutation.isPending}
       />
 
-      {scanMutation.isError ? (
+      {scanMutation.isError && scanError ? (
         <Text style={styles.errorText}>
-          {userMessage(scanMutation.error, 'Could not scan that site.')}
+          {scanError}
         </Text>
       ) : null}
 

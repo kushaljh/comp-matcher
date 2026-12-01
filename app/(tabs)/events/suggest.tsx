@@ -6,13 +6,14 @@ import { useTheme } from '../../../theme/ThemeProvider';
 import { useSuggestEvent } from '../../../features/events/hooks';
 import { DateRangePicker } from '../../../features/events/DateRangePicker';
 import { formatDateRange, isPlausibleUrl } from '../../../features/events/format';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useReportError } from '../../../features/shared/ErrorModal';
 
 type FormErrors = Partial<
   Record<'name' | 'location' | 'dates' | 'website' | 'facebook' | 'submit', string>
 >;
 
 export default function SuggestEventScreen() {
+  const reportError = useReportError();
   const router = useRouter();
   const { colors, fonts, fs } = useTheme();
   const suggestMutation = useSuggestEvent();
@@ -54,7 +55,7 @@ export default function SuggestEventScreen() {
       });
       setSubmitted(true);
     } catch (err: any) {
-      setErrors({ submit: userMessage(err, 'Could not submit this event.') });
+      setErrors({ submit: reportError(err, 'Could not submit this event.') ?? undefined });
     }
   }
 

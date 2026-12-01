@@ -23,7 +23,7 @@ import {
   useOtherEntry,
   useOtherHistory,
 } from '../../../features/matches/hooks';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useErrorModalFor } from '../../../features/shared/ErrorModal';
 
 const DIVISION_LABELS: Record<string, string> = {
   novice: 'Novice',
@@ -45,6 +45,7 @@ export default function MatchDetailScreen() {
   const { colors, fonts, fs, radii } = useTheme();
   const [photoOpen, setPhotoOpen] = useState(false);
   const { data: match, isLoading, isError, error } = useMatchDetail(id);
+  const loadError = useErrorModalFor(error, "Couldn't load this match.", { reload: true });
   const otherProfileId = match?.otherProfile.id;
 
   const { data: entry } = useOtherEntry(
@@ -75,7 +76,7 @@ export default function MatchDetailScreen() {
     return (
       <Screen style={styles.centered}>
         <Text style={{ fontFamily: fonts.body, fontSize: fs(14), color: colors.red, textAlign: 'center' }}>
-          {userMessage(error, 'Match not found.')}
+          {loadError ?? (isError ? "Couldn't load this match." : 'Match not found.')}
         </Text>
       </Screen>
     );

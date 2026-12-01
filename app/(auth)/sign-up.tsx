@@ -2,11 +2,12 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { signUpWithEmail } from '../../features/auth/api';
-import { authErrorMessage } from '../../features/auth/authErrorMessage';
 import { Button, Screen, TextField } from '../../theme/components';
 import { useTheme } from '../../theme/ThemeProvider';
+import { useReportError } from '../../features/shared/ErrorModal';
 
 export default function SignUpScreen() {
+  const reportError = useReportError();
   const { colors, fonts, fs } = useTheme();
   // Invite links (features/invites/inviteLink.ts) land here with ?code=...,
   // so someone following one never has to retype it.
@@ -39,9 +40,9 @@ export default function SignUpScreen() {
     setLoading(false);
     if (signUpError) {
       setError(
-        authErrorMessage(
+        reportError(
           signUpError,
-          "We couldn't create your account. Check your invite code: it may be mistyped or already used. If it still fails, ask the member who invited you for a new one."
+          "We couldn't create your account. Check your invite code (it may be mistyped or already used) and try again."
         )
       );
       return;

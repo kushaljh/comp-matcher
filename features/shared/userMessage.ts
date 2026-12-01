@@ -66,3 +66,20 @@ function messageOf(err: unknown): string {
   const message = (err as { message?: unknown } | null | undefined)?.message;
   return typeof message === 'string' ? message : '';
 }
+
+/**
+ * The message, if it was written for people; otherwise null. Null for no
+ * response at all, any 5xx (a server error never carries a message meant
+ * for people — auth-js even reports it as "{}"), and anything technical,
+ * empty or JSON-shaped. Screens show a non-null result inline next to what
+ * failed; null means "something went wrong", which is the modal's job
+ * (features/shared/ErrorModal.tsx).
+ */
+export function readableMessage(err: unknown): string | null {
+  if (!err || isNetworkFailure(err)) return null;
+  const status = (err as { status?: unknown }).status;
+  if (typeof status === 'number' && status >= 500) return null;
+  const message = messageOf(err).trim();
+  if (!message || TECHNICAL.test(message)) return null;
+  return message;
+}

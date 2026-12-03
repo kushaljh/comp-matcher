@@ -6,7 +6,7 @@ import { fontSizes, fontWeights, radii, spacing } from '../../theme/tokens';
 import { useAdminColors, type AdminColors } from '../../theme/adminColors';
 import type { Enums } from '../../lib/database.types';
 import { SCRAPE_CONTESTS_ENDPOINT } from './scrapeConfig';
-import { userMessage } from '../shared/userMessage';
+import { useErrorModalFor } from '../shared/ErrorModal';
 
 export type ContestSuggestion = {
   name: string;
@@ -19,7 +19,12 @@ async function scrapeContests(websiteUrl: string): Promise<ContestSuggestion[]> 
   );
   const body = await res.json().catch(() => null);
   if (!body?.ok) {
-    throw new Error(body?.error ?? `Scan failed (status ${res.status}).`);
+    // The scraper's 4xx messages are written for people ("Not a valid URL.");
+    // its 5xx ones carry raw upstream text and status codes. Carrying the
+    // status lets readableMessage send 5xx (and an unreadable body) to the
+    // "Something went wrong" modal instead of printing it.
+    const status = res.ok || !body ? Math.max(res.status, 500) : res.status;
+    throw Object.assign(new Error(body?.error ?? "Couldn't scan that site."), { status });
   }
   return body.contests as ContestSuggestion[];
 }
@@ -41,6 +46,7 @@ export function ScanContestsSection({ websiteUrl, onPick }: ScanContestsSectionP
     mutationFn: () => scrapeContests(websiteUrl),
     onSuccess: setSuggestions,
   });
+  const scanError = useErrorModalFor(scanMutation.error, "Couldn't scan that site.");
 
   return (
     <View style={styles.wrap}>
@@ -51,9 +57,9 @@ export function ScanContestsSection({ websiteUrl, onPick }: ScanContestsSectionP
         loading={scanMutation.isPending}
       />
 
-      {scanMutation.isError ? (
+      {scanMutation.isError && scanError ? (
         <Text style={styles.errorText}>
-          {userMessage(scanMutation.error, 'Could not scan that site.')}
+          {scanError}
         </Text>
       ) : null}
 

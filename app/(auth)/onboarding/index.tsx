@@ -40,7 +40,7 @@ import { useInviterName } from '../../../features/auth/useInviterName';
 import { Button, Card, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { radii, spacing } from '../../../theme/tokens';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useReportError } from '../../../features/shared/ErrorModal';
 
 // `touched` rides on the row rather than in a parallel array so that removing a
 // contact can't leave the flags pointing at the wrong rows.
@@ -92,6 +92,7 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
 }
 
 export default function OnboardingScreen() {
+  const reportError = useReportError();
   const { colors, fonts, fs } = useTheme();
   const { session } = useSession();
   const queryClient = useQueryClient();
@@ -144,7 +145,7 @@ export default function OnboardingScreen() {
       // Android Chrome the original file can stop being readable by then.
       setPhotoUri(await keepPickedPhoto(result.assets[0]));
     } catch (err) {
-      setPhotoError(userMessage(err, "We couldn't read that photo. Please choose another."));
+      setPhotoError(reportError(err, "We couldn't read that photo. Please choose another."));
     }
   }
 
@@ -291,9 +292,8 @@ export default function OnboardingScreen() {
         setPhotoUri(null);
         setPhotoError(err.message);
         setShowErrors(true);
-        setSubmitError(err.message);
       } else {
-        setSubmitError(userMessage(err));
+        setSubmitError(reportError(err, "We couldn't save your profile."));
       }
     } finally {
       setSubmitting(false);

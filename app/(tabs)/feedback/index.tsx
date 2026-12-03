@@ -16,7 +16,7 @@ import { Button, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSubmitFeedback } from '../../../features/feedback/hooks';
 import type { Enums } from '../../../lib/database.types';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useReportError } from '../../../features/shared/ErrorModal';
 
 type Category = Enums<'feedback_category'>;
 
@@ -58,6 +58,7 @@ function Pill({ label, active, onPress }: { label: string; active: boolean; onPr
 }
 
 export default function FeedbackScreen() {
+  const reportError = useReportError();
   const router = useRouter();
   const { colors, fonts, fs } = useTheme();
   const submitFeedback = useSubmitFeedback();
@@ -80,7 +81,7 @@ export default function FeedbackScreen() {
       await submitFeedback.mutateAsync({ category, message: message.trim() });
       setSubmitted(true);
     } catch (err: any) {
-      setErrors({ submit: userMessage(err, 'Could not send your feedback.') });
+      setErrors({ submit: reportError(err, 'Could not send your feedback.') ?? undefined });
     }
   }
 

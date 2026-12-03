@@ -2,11 +2,12 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { signInWithEmail } from '../../features/auth/api';
-import { authErrorMessage } from '../../features/auth/authErrorMessage';
 import { Button, Screen, TextField } from '../../theme/components';
 import { useTheme } from '../../theme/ThemeProvider';
+import { useReportError } from '../../features/shared/ErrorModal';
 
 export default function SignInScreen() {
+  const reportError = useReportError();
   const { colors, fonts, fs } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,7 +20,7 @@ export default function SignInScreen() {
     const { error: signInError } = await signInWithEmail(email.trim(), password);
     setLoading(false);
     if (signInError) {
-      setError(authErrorMessage(signInError, "Couldn't sign you in just now. Please try again in a moment."));
+      setError(reportError(signInError, "Couldn't sign you in just now. Please try again in a moment."));
       return;
     }
     // Success falls through with no navigation call: SessionProvider's

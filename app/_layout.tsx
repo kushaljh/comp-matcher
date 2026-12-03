@@ -5,6 +5,7 @@ import { Fragment, ReactNode, useMemo, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthGate } from '../features/auth/AuthGate';
 import { SessionProvider } from '../features/auth/SessionProvider';
+import { ErrorModalProvider } from '../features/shared/ErrorModal';
 import { BackstageGate, wantsBackstage } from '../features/maintenance/backstage';
 import { MAINTENANCE_MODE } from '../features/maintenance/config';
 import { MaintenanceScreen } from '../features/maintenance/MaintenanceScreen';
@@ -72,6 +73,7 @@ export default function RootLayout() {
             and flash the app back to the holding screen. */}
         <ThemeProvider>
           <ThemedNavigation>
+            <ErrorModalProvider>
             <SessionProvider>
               <AuthGate>
                 <Gate>
@@ -82,6 +84,7 @@ export default function RootLayout() {
                 </Gate>
               </AuthGate>
             </SessionProvider>
+            </ErrorModalProvider>
           </ThemedNavigation>
         </ThemeProvider>
       </QueryClientProvider>

@@ -14,7 +14,7 @@ import { useSession } from '../../../features/auth/SessionProvider';
 import { InvitesSection } from '../../../features/invites/InvitesSection';
 import { confirmAsync } from '../../../features/profile/confirm';
 import { useDeleteAccount, useSignOut } from '../../../features/profile/hooks';
-import { userMessage } from '../../../features/shared/userMessage';
+import { useErrorModalFor } from '../../../features/shared/ErrorModal';
 
 const MODE_OPTIONS: { label: string; value: ThemeMode }[] = [
   { label: 'Light', value: 'light' },
@@ -87,6 +87,7 @@ export default function SettingsScreen() {
   const { session } = useSession();
   const signOut = useSignOut();
   const deleteAccount = useDeleteAccount();
+  const deleteError = useErrorModalFor(deleteAccount.error, "Couldn't delete your account.");
 
   const email = session?.user.email ?? '—';
 
@@ -276,9 +277,9 @@ export default function SettingsScreen() {
                 {deleteAccount.isPending ? 'Deleting…' : 'Delete my account'}
               </Text>
             </Pressable>
-            {deleteAccount.isError ? (
+            {deleteAccount.isError && deleteError ? (
               <Text style={{ fontFamily: fonts.body, fontSize: fs(13), color: colors.red }}>
-                {userMessage(deleteAccount.error, 'Could not delete your account.')}
+                {deleteError}
               </Text>
             ) : null}
           </View>

@@ -9,6 +9,7 @@ import { formatDateRange } from '../events/format';
 import type { ContestRow, EventRow } from './api';
 import { useAddContest, useAdminContestsForEvent, useDeleteContest } from './hooks';
 import { ScanContestsSection } from './ScanContests';
+import { EventDetailsForm } from './EventDetailsForm';
 import { useReportError } from '../shared/ErrorModal';
 
 const DIVISIONS = Constants.public.Enums.division;
@@ -72,6 +73,7 @@ export function ApprovedEventCard({ event }: { event: EventRow }) {
   const { data: contests, isLoading: contestsLoading } = useAdminContestsForEvent(event.id);
   const addMutation = useAddContest(event.id);
 
+  const [editingDetails, setEditingDetails] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [divisions, setDivisions] = useState<Enums<'division'>[]>([]);
@@ -105,8 +107,18 @@ export function ApprovedEventCard({ event }: { event: EventRow }) {
 
   return (
     <Card style={styles.card}>
-      <Text style={styles.name}>{event.name}</Text>
-      <Text style={styles.dates}>{formatDateRange(event.start_date, event.end_date)}</Text>
+      {editingDetails ? (
+        <EventDetailsForm event={event} onDone={() => setEditingDetails(false)} />
+      ) : (
+        <>
+          <Text style={styles.name}>{event.name}</Text>
+          <Text style={styles.location}>{event.location}</Text>
+          <Text style={styles.dates}>{formatDateRange(event.start_date, event.end_date)}</Text>
+          <View style={styles.editRow}>
+            <Button title="Edit details" variant="secondary" onPress={() => setEditingDetails(true)} />
+          </View>
+        </>
+      )}
 
       {contestsLoading ? (
         <Text style={styles.status}>Loading contests…</Text>
@@ -241,6 +253,16 @@ function makeStyles(colors: AdminColors) {
     confirmText: {
       fontSize: fontSizes.sm,
       color: colors.textPrimary,
+    },
+    location: {
+      fontSize: fontSizes.sm,
+      color: colors.textSecondary,
+      marginBottom: spacing.xs,
+    },
+    editRow: {
+      flexDirection: 'row',
+      marginTop: spacing.xs,
+      marginBottom: spacing.sm,
     },
     errorText: {
       color: colors.red,

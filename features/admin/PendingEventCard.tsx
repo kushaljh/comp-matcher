@@ -8,6 +8,7 @@ import { formatDateRange } from '../events/format';
 import type { EventRow } from './api';
 import { useApproveEvent, useRejectEvent } from './hooks';
 import { ScanContestsSection } from './ScanContests';
+import { EventDetailsForm } from './EventDetailsForm';
 import { useReportError } from '../shared/ErrorModal';
 
 // Inline-confirm pattern for reject (matches features/events/ContestCard.tsx —
@@ -20,6 +21,7 @@ export function PendingEventCard({ event }: { event: EventRow }) {
   const approveMutation = useApproveEvent();
   const rejectMutation = useRejectEvent();
 
+  const [editingDetails, setEditingDetails] = useState(false);
   const [confirmingReject, setConfirmingReject] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,9 +47,16 @@ export function PendingEventCard({ event }: { event: EventRow }) {
 
   return (
     <Card style={styles.card}>
-      <Text style={styles.name}>{event.name}</Text>
-      <Text style={styles.location}>{event.location}</Text>
-      <Text style={styles.dates}>{formatDateRange(event.start_date, event.end_date)}</Text>
+      {editingDetails ? (
+        // Fix a suggestion's typos or dates before approving it.
+        <EventDetailsForm event={event} onDone={() => setEditingDetails(false)} />
+      ) : (
+        <>
+          <Text style={styles.name}>{event.name}</Text>
+          <Text style={styles.location}>{event.location}</Text>
+          <Text style={styles.dates}>{formatDateRange(event.start_date, event.end_date)}</Text>
+        </>
+      )}
 
       {event.website_url || event.facebook_url ? (
         <View style={styles.linkRow}>
@@ -74,6 +83,9 @@ export function PendingEventCard({ event }: { event: EventRow }) {
 
       <View style={styles.buttonRow}>
         <Button title="Approve" onPress={handleApprove} loading={approveMutation.isPending} />
+        {!editingDetails ? (
+          <Button title="Edit details" variant="secondary" onPress={() => setEditingDetails(true)} />
+        ) : null}
         {confirmingReject ? (
           <>
             <Text style={styles.confirmText}>Reject (delete) this event?</Text>

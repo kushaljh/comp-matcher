@@ -13,6 +13,11 @@ type DateRangePickerProps = {
   endDate: string | null;
   onChange: (range: { startDate: string | null; endDate: string | null }) => void;
   error?: string;
+  /**
+   * Allow dates before today. Off for dancers suggesting an event (it must be
+   * upcoming); on for an admin correcting one that has started or passed.
+   */
+  allowPast?: boolean;
 };
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -48,11 +53,12 @@ function maskDateInput(raw: string): string {
 
 type Field = 'start' | 'end';
 
-export function DateRangePicker({ startDate, endDate, onChange, error }: DateRangePickerProps) {
+export function DateRangePicker({ startDate, endDate, onChange, error, allowPast = false }: DateRangePickerProps) {
   const { colors, fonts, fs, radii } = useTheme();
   const now = new Date();
-  const [viewYear, setViewYear] = useState(now.getFullYear());
-  const [viewMonth, setViewMonth] = useState(now.getMonth());
+  // Open on the event's own month when editing one that already has dates.
+  const [viewYear, setViewYear] = useState(startDate ? Number(startDate.slice(0, 4)) : now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(startDate ? Number(startDate.slice(5, 7)) - 1 : now.getMonth());
   const [calendarOpen, setCalendarOpen] = useState(false);
   // Local drafts so half-typed dates don't fight the committed range.
   const [drafts, setDrafts] = useState<{ start: string; end: string }>({
@@ -60,7 +66,8 @@ export function DateRangePicker({ startDate, endDate, onChange, error }: DateRan
     end: endDate ?? '',
   });
   const [fieldErrors, setFieldErrors] = useState<{ start?: string; end?: string }>({});
-  const today = todayIso();
+  // With allowPast, no date counts as "in the past".
+  const today = allowPast ? '0000-00-00' : todayIso();
 
   function jumpToMonth(value: string) {
     const [y, m] = value.split('-').map(Number);

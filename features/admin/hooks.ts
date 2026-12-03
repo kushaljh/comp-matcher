@@ -39,6 +39,23 @@ export function useApproveEvent() {
   });
 }
 
+// Edits show up wherever the event's name or dates do: both admin lists, the
+// dancers' Events tab, matches (which name the event) and the swipe screen's
+// entry picker, plus the admin log.
+export function useUpdateEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.updateEvent,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'events'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'actions'] });
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['matches'] });
+      queryClient.invalidateQueries({ queryKey: ['profile', 'entries'] });
+    },
+  });
+}
+
 export function useRejectEvent() {
   const queryClient = useQueryClient();
   return useMutation({

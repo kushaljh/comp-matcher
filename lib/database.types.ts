@@ -623,6 +623,18 @@ export type Database = {
         Args: { p_profile_id: string; p_quota: number }
         Returns: number
       }
+      admin_update_event: {
+        Args: {
+          p_end_date: string
+          p_event_id: string
+          p_facebook_url?: string
+          p_location: string
+          p_name: string
+          p_start_date: string
+          p_website_url?: string
+        }
+        Returns: undefined
+      }
       complete_onboarding: {
         Args: {
           p_bio?: string

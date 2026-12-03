@@ -1153,6 +1153,116 @@ begin
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- TEST 13: admin_update_event — admins correct an event; it's validated and logged
+--   uA is an admin (granted before TEST 8); uB is not. Uses the approved
+--   fixture event (…c000-000000000001: 'Approved Event', 'Somewhere',
+--   2027-03-01 → 2027-03-03).
+-- ---------------------------------------------------------------------------
+
+-- 13a. A non-admin is refused, and the event is untouched.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000000b1","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+begin
+  begin
+    perform public.admin_update_event('00000000-0000-4000-c000-000000000001',
+      'Hijacked', 'Nowhere', '2027-03-01', '2027-03-03');
+    raise exception 'TEST 13 FAIL: a non-admin edited an event';
+  exception when others then
+    if sqlerrm like 'TEST 13 FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+do $$
+begin
+  if (select name from public.events where id = '00000000-0000-4000-c000-000000000001') <> 'Approved Event' then
+    raise exception 'TEST 13 FAIL: a refused edit still changed the event';
+  end if;
+end $$;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+declare
+  ev constant uuid := '00000000-0000-4000-c000-000000000001';
+  n_before int;
+  n int;
+  r public.events;
+  d jsonb;
+begin
+  select count(*) into n_before from public.admin_actions where action = 'edit_event';
+
+  -- 13b. Invalid input is refused with a readable message.
+  begin
+    perform public.admin_update_event(ev, 'Approved Event', 'Somewhere', '2027-03-05', '2027-03-01');
+    raise exception 'TEST 13 FAIL: end before start was accepted';
+  exception when others then
+    if sqlerrm like 'TEST 13 FAIL%' then raise; end if;
+    if sqlstate <> '22023' then raise exception 'TEST 13 FAIL: end-before-start raised % (want 22023)', sqlstate; end if;
+  end;
+  begin
+    perform public.admin_update_event(ev, '   ', 'Somewhere', '2027-03-01', '2027-03-03');
+    raise exception 'TEST 13 FAIL: a blank name was accepted';
+  exception when others then
+    if sqlerrm like 'TEST 13 FAIL%' then raise; end if;
+  end;
+  begin
+    perform public.admin_update_event(ev, 'Approved Event', 'Somewhere', '2027-03-01', '2027-03-03', 'ftp://example.com');
+    raise exception 'TEST 13 FAIL: a non-http link was accepted';
+  exception when others then
+    if sqlerrm like 'TEST 13 FAIL%' then raise; end if;
+  end;
+  begin
+    perform public.admin_update_event('00000000-0000-4000-c000-0000000000ff', 'X', 'Y', '2027-03-01', '2027-03-03');
+    raise exception 'TEST 13 FAIL: editing a missing event succeeded';
+  exception when others then
+    if sqlerrm like 'TEST 13 FAIL%' then raise; end if;
+  end;
+
+  -- 13c. A valid edit changes the fields, leaves status alone, trims, and
+  -- logs exactly the fields that changed.
+  perform public.admin_update_event(ev, '  Approved Event  ', 'Somewhere Else',
+    '2027-03-02', '2027-03-04', 'https://example.com', '');
+  select * into r from public.events where id = ev;
+  if r.location <> 'Somewhere Else' or r.start_date <> '2027-03-02' or r.end_date <> '2027-03-04'
+     or r.website_url <> 'https://example.com' or r.facebook_url is not null
+     or r.name <> 'Approved Event' or r.status <> 'approved' then
+    raise exception 'TEST 13 FAIL: the edit did not land as expected: %', row_to_json(r);
+  end if;
+  select count(*) into n from public.admin_actions where action = 'edit_event';
+  if n <> n_before + 1 then raise exception 'TEST 13 FAIL: expected 1 new edit_event log row, found %', n - n_before; end if;
+  select detail into d from public.admin_actions where action = 'edit_event' order by created_at desc limit 1;
+  if (select array_agg(k order by k) from jsonb_object_keys(d -> 'changes') k)
+       <> array['end_date', 'location', 'start_date', 'website_url'] then
+    raise exception 'TEST 13 FAIL: logged changes were %', d -> 'changes';
+  end if;
+  if d -> 'changes' -> 'start_date' ->> 'from' <> '2027-03-01' then
+    raise exception 'TEST 13 FAIL: the log lost the old start date: %', d;
+  end if;
+
+  -- 13d. Saving with nothing changed writes no log row.
+  perform public.admin_update_event(ev, 'Approved Event', 'Somewhere Else',
+    '2027-03-02', '2027-03-04', 'https://example.com', null);
+  select count(*) into n from public.admin_actions where action = 'edit_event';
+  if n <> n_before + 1 then raise exception 'TEST 13 FAIL: a no-op save was logged'; end if;
+end $$;
+reset role;
+
+-- 13e. anon cannot call it at all.
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+do $$
+begin
+  begin
+    perform public.admin_update_event('00000000-0000-4000-c000-000000000001', 'A', 'B', '2027-03-01', '2027-03-03');
+    raise exception 'TEST 13 FAIL: anon could call admin_update_event';
+  exception when others then
+    if sqlerrm like 'TEST 13 FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+
 rollback;
 
 \echo 'ALL RLS TESTS PASSED'

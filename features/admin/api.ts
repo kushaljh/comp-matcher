@@ -62,6 +62,31 @@ export async function approveEvent(eventId: string): Promise<void> {
   if (error) throw error;
 }
 
+// Correct an event's descriptive fields. Goes through admin_update_event(),
+// not a direct UPDATE, so it is validated server-side and logged to
+// admin_actions (supabase/migrations/20261203120000_admin_edit_event.sql).
+export async function updateEvent(params: {
+  eventId: string;
+  name: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  websiteUrl: string | null;
+  facebookUrl: string | null;
+}): Promise<void> {
+  const { error } = await supabase.rpc('admin_update_event', {
+    p_event_id: params.eventId,
+    p_name: params.name,
+    p_location: params.location,
+    p_start_date: params.startDate,
+    p_end_date: params.endDate,
+    // Omitted rather than null: the RPC defaults each to null (= no link).
+    p_website_url: params.websiteUrl ?? undefined,
+    p_facebook_url: params.facebookUrl ?? undefined,
+  });
+  if (error) throw error;
+}
+
 // Reject a pending event: there is no "rejected" status, so rejection is a
 // hard delete (cascades to any contests/entries/swipes, per the migration's
 // header note on FK cascade + RLS).

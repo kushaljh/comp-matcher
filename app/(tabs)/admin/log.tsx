@@ -21,7 +21,27 @@ const ACTION_LABELS: Record<string, string> = {
   delete_invite: 'Deleted invite',
   resolve_feedback: 'Resolved feedback from',
   reopen_feedback: 'Reopened feedback from',
+  edit_event: 'Edited event',
 };
+
+// What an edit_event changed, in words: detail.changes is
+// {field: {from, to}} (see admin_update_event()).
+const EVENT_FIELD_LABELS: Record<string, string> = {
+  name: 'Name',
+  location: 'Location',
+  start_date: 'Start',
+  end_date: 'End',
+  website_url: 'Website',
+  facebook_url: 'Facebook',
+};
+
+function describeEventChanges(detail: unknown): string[] {
+  const changes = (detail as { changes?: Record<string, { from: unknown; to: unknown }> } | null)?.changes;
+  if (!changes) return [];
+  return Object.entries(changes).map(
+    ([field, { from, to }]) => `${EVENT_FIELD_LABELS[field] ?? field}: ${from ?? 'none'} → ${to ?? 'none'}`
+  );
+}
 
 export default function AdminLogScreen() {
   const colors = useAdminColors();
@@ -49,6 +69,13 @@ export default function AdminLogScreen() {
                 <Text style={styles.when}>{new Date(entry.created_at).toLocaleString()}</Text>
               </View>
               <Text style={styles.meta}>by {entry.actor_email ?? 'a deleted account'}</Text>
+              {entry.action === 'edit_event'
+                ? describeEventChanges(entry.detail).map((line) => (
+                    <Text key={line} style={styles.meta}>
+                      {line}
+                    </Text>
+                  ))
+                : null}
               {entry.reason ? <Text style={styles.reason}>“{entry.reason}”</Text> : null}
             </Card>
           );

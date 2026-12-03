@@ -5,7 +5,8 @@ import { Button, Screen, TextField } from '../../../theme/components';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { useSuggestEvent } from '../../../features/events/hooks';
 import { DateRangePicker } from '../../../features/events/DateRangePicker';
-import { formatDateRange, isPlausibleUrl } from '../../../features/events/format';
+import { formatDateRange } from '../../../features/events/format';
+import { validateEventFields } from '../../../features/events/eventValidation';
 import { useReportError } from '../../../features/shared/ErrorModal';
 
 type FormErrors = Partial<
@@ -28,16 +29,8 @@ export default function SuggestEventScreen() {
   const [submitted, setSubmitted] = useState(false);
 
   function validate(): boolean {
-    const next: FormErrors = {};
-    if (!name.trim()) next.name = 'Required';
-    if (!location.trim()) next.location = 'Required';
-    if (!startDate || !endDate) next.dates = 'Pick the event dates on the calendar';
-    if (website.trim() && !isPlausibleUrl(website.trim())) {
-      next.website = 'Must start with http:// or https://';
-    }
-    if (facebook.trim() && !isPlausibleUrl(facebook.trim())) {
-      next.facebook = 'Must start with http:// or https://';
-    }
+    // Shared with the admin edit form: features/events/eventValidation.ts.
+    const next: FormErrors = validateEventFields({ name, location, startDate, endDate, website, facebook });
     setErrors(next);
     return Object.keys(next).length === 0;
   }

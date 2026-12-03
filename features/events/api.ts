@@ -3,6 +3,7 @@
 // hooks (hooks.ts) and, in principle, from scripts/tests.
 import { supabase } from '../../lib/supabase';
 import type { Enums, Tables } from '../../lib/database.types';
+import { lastTimeZoneToday } from './eventDates';
 
 export type EventRow = Tables<'events'>;
 export type ContestRow = Tables<'contests'>;
@@ -15,7 +16,8 @@ export type EntryRow = Tables<'entries'>;
 // still-pending event never shows up in this public list — RLS separately
 // guarantees that OTHER users can never see anyone else's pending event.
 export async function fetchApprovedEvents(): Promise<EventRow[]> {
-  const today = new Date().toISOString().slice(0, 10);
+  // Not the device's UTC date: see features/events/eventDates.ts.
+  const today = lastTimeZoneToday();
   const { data, error } = await supabase
     .from('events')
     .select('*')

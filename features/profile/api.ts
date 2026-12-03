@@ -2,6 +2,7 @@
 // history, and my contest entries, plus account actions (sign out / delete).
 import { supabase } from '../../lib/supabase';
 import { readLocalPhotoBytes } from '../shared/photoChecks';
+import { isEventOver } from '../events/eventDates';
 import type { Enums, Tables } from '../../lib/database.types';
 
 export type Profile = Tables<'profiles'>;
@@ -24,7 +25,7 @@ type RawEntryRow = {
   division: Enums<'division'>;
   role: Enums<'dance_role'>;
   note: string | null;
-  contest: { name: string; event: { name: string } | null } | null;
+  contest: { name: string; event: { name: string; end_date: string } | null } | null;
 };
 
 export async function fetchMyProfileId(): Promise<string | null> {
@@ -159,11 +160,15 @@ export async function deleteHistory(id: string): Promise<void> {
 export async function fetchMyEntries(profileId: string): Promise<MyEntry[]> {
   const { data, error } = await supabase
     .from('entries')
-    .select('id, contest_id, division, role, note, contest:contests(name, event:events(name))')
+    .select('id, contest_id, division, role, note, contest:contests(name, event:events(name, end_date))')
     .eq('profile_id', profileId);
   if (error) throw error;
 
-  const rows = (data ?? []) as unknown as RawEntryRow[];
+  // Entries in events that are over are no longer active: same rule as the
+  // swipe picker (features/swipe/data.ts) and the database.
+  const rows = ((data ?? []) as unknown as RawEntryRow[]).filter(
+    (row) => !(row.contest?.event && isEventOver(row.contest.event.end_date))
+  );
   return rows.map((row) => ({
     id: row.id,
     contestId: row.contest_id,

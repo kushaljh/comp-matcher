@@ -1263,6 +1263,68 @@ begin
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- TEST 14: past events take no new entries or swipes
+--   An approved event that ended in 2020, with one contest. uB already has an
+--   entry in it (set up as postgres, as if made back then). As uB: entering
+--   again (other role) and swiping are both refused; the existing entry
+--   stays. event_is_over() treats an event ending "today" in UTC-12 as still
+--   running.
+-- ---------------------------------------------------------------------------
+insert into public.events (id, name, location, start_date, end_date, status) values
+  ('00000000-0000-4000-c000-0000000000aa', 'Past Event', 'Then', '2020-01-01', '2020-01-02', 'approved');
+insert into public.contests (id, event_id, name, divisions) values
+  ('00000000-0000-4000-d000-0000000000aa', '00000000-0000-4000-c000-0000000000aa', 'Past Contest', '{novice}');
+insert into public.entries (id, profile_id, contest_id, division, role) values
+  ('00000000-0000-4000-e000-0000000000aa', '00000000-0000-4000-b000-0000000000b1', '00000000-0000-4000-d000-0000000000aa', 'novice', 'follower');
+
+do $$
+begin
+  if not public.event_is_over('2020-01-02') then raise exception 'TEST 14 FAIL: 2020 is not over'; end if;
+  if public.event_is_over((now() at time zone 'Etc/GMT+12')::date) then
+    raise exception 'TEST 14 FAIL: an event ending today (UTC-12) counted as over';
+  end if;
+  if public.event_is_over(current_date + 1) then raise exception 'TEST 14 FAIL: tomorrow counted as over'; end if;
+end $$;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000000b1","role":"authenticated"}', true);
+set local role authenticated;
+do $$
+begin
+  -- 14a. No new entry in a past event's contest.
+  begin
+    insert into public.entries (profile_id, contest_id, division, role)
+    values ('00000000-0000-4000-b000-0000000000b1', '00000000-0000-4000-d000-0000000000aa', 'novice', 'leader');
+    raise exception 'TEST 14 FAIL: entered a contest in a past event';
+  exception when others then
+    if sqlerrm like 'TEST 14 FAIL%' then raise; end if;
+  end;
+
+  -- 14b. No swipe in a past event's contest, even with a valid entry there.
+  begin
+    insert into public.swipes (contest_id, swiper_profile_id, target_profile_id, direction, swiper_role)
+    values ('00000000-0000-4000-d000-0000000000aa', '00000000-0000-4000-b000-0000000000b1',
+            '00000000-0000-4000-b000-0000000000a1', 'like', 'follower');
+    raise exception 'TEST 14 FAIL: swiped in a past event';
+  exception when others then
+    if sqlerrm like 'TEST 14 FAIL%' then raise; end if;
+  end;
+
+  -- 14c. What was already there is left alone.
+  if not exists (select 1 from public.entries where id = '00000000-0000-4000-e000-0000000000aa') then
+    raise exception 'TEST 14 FAIL: the existing entry in a past event disappeared';
+  end if;
+
+  -- 14d. Control: the same two writes in the upcoming fixture event succeed,
+  -- so it is the event being over that refused 14a and 14b.
+  insert into public.entries (profile_id, contest_id, division, role)
+  values ('00000000-0000-4000-b000-0000000000b1', '00000000-0000-4000-d000-000000000001', 'novice', 'leader');
+  insert into public.swipes (contest_id, swiper_profile_id, target_profile_id, direction, swiper_role)
+  values ('00000000-0000-4000-d000-000000000001', '00000000-0000-4000-b000-0000000000b1',
+          '00000000-0000-4000-b000-0000000000d1', 'like', 'follower');
+end $$;
+reset role;
+
 rollback;
 
 \echo 'ALL RLS TESTS PASSED'

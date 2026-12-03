@@ -9,6 +9,7 @@ import type {
   MyEntry,
   MyProfileFace,
 } from './types';
+import { isEventOver } from '../events/eventDates';
 
 // Query keys the deck mutates imperatively (swipe / undo), exported so the
 // invalidations stay in lock-step with the hooks below.
@@ -71,11 +72,13 @@ export function useMyEntries(profileId: string | null | undefined) {
     queryFn: async (): Promise<MyEntry[]> => {
       const { data, error } = await supabase
         .from('entries')
-        .select('id, division, role, contest_id, contests!inner(name, events!inner(name))')
+        .select('id, division, role, contest_id, contests!inner(name, events!inner(name, end_date))')
         .eq('profile_id', profileId!)
         .order('created_at', { ascending: true });
       if (error) throw error;
-      return (data ?? []).map((row) => ({
+      // An event that's over takes no swipes (swipes_insert), so its entries
+      // don't get a deck here. Matches made at it stay on the Matches tab.
+      return (data ?? []).filter((row) => !isEventOver(row.contests.events.end_date)).map((row) => ({
         entryId: row.id,
         contestId: row.contest_id,
         division: row.division,

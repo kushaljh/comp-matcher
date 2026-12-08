@@ -19,22 +19,10 @@ import { Tabs, usePathname, useRouter } from 'expo-router';
 import { GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useIsAdmin } from '../../features/admin/hooks';
+import { ADMIN_NAV, NAV, type NavItem } from '../../features/navigation/nav';
 import { MatchLiveBanner } from '../../features/live/matchLive';
+import { TourModal } from '../../features/tour/TourModal';
 import { useTheme } from '../../theme/ThemeProvider';
-
-const NAV = [
-  { name: 'swipe', href: '/swipe', label: 'The Floor' },
-  { name: 'events', href: '/events', label: 'The Season' },
-  { name: 'matches', href: '/matches', label: 'Dance Card' },
-  { name: 'profile', href: '/profile', label: 'Your Card' },
-  { name: 'settings', href: '/settings', label: 'Settings' },
-  { name: 'feedback', href: '/feedback', label: 'Feedback' },
-] as const;
-
-/** The admin-only last destination — 07 in the rail's numbering. */
-const ADMIN_NAV = { name: 'admin', href: '/admin', label: 'Admin' } as const;
-
-type NavItem = { name: string; href: string; label: string };
 
 /** The nav as this particular viewer sees it. */
 function useNav(): NavItem[] {
@@ -265,6 +253,7 @@ export default function TabsLayout() {
         </View>
       </View>
       <MatchLiveBanner />
+      <TourModal />
     </View>
   );
 }

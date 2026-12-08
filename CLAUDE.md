@@ -21,7 +21,7 @@ not just the file you edited.
 |---|---|
 | A **contact field** (validation, keyboard, formatting, error timing) | Both entry points: `app/(auth)/onboarding/index.tsx` **and** `features/profile/components/ContactsSection.tsx`. Shared behaviour belongs in `features/profile/contactField.ts`, rules in `contactValidation.ts` |
 | A **contact platform label** | Four definitions exist: `features/auth/constants.ts` (exported), plus local copies in `features/matches/components.tsx`, `features/profile/components/ContactsSection.tsx`, `features/admin/DancerRoster.tsx` |
-| A **tab / nav destination** | `NAV` in `app/(tabs)/_layout.tsx` drives the wide left rail *and* the narrow tab bar; the route directory must exist under `app/(tabs)/` |
+| A **tab / nav destination** | `NAV` / `ADMIN_NAV` in `features/navigation/nav.ts` drive the wide left rail *and* the narrow tab bar in `app/(tabs)/_layout.tsx`, and the first-run tour's step titles; the route directory must exist under `app/(tabs)/`, and a new destination needs a step in `features/tour/steps.ts` |
 | An **admin sub-page** | The page file, a `<Stack.Screen>` in `app/(tabs)/admin/_layout.tsx`, and a `MenuRow` in `app/(tabs)/admin/index.tsx` |
 | A new **`admin_actions` action** written by an RPC | `ACTION_LABELS` in `app/(tabs)/admin/log.tsx`, or the log shows the raw slug |
 | A new **table, column, RPC or enum** | `lib/database.types.ts` **by hand** (see below), plus `Constants.public.Enums` for enums |
@@ -48,7 +48,7 @@ app/                     Expo Router routes — the file tree IS the URL structu
   _layout.tsx            Root: maintenance gate, providers, AuthGate
   (auth)/                Signed-out + not-yet-onboarded: sign-in/up, invite, onboarding
   (tabs)/                The signed-in shell
-    _layout.tsx          NAV array -> left rail (>=1080px) + bottom tab bar
+    _layout.tsx          NAV (features/navigation/nav.ts) -> left rail (>=1080px) + bottom tab bar
     swipe/ events/ matches/ profile/ settings/ feedback/
     admin/               Admin-only: index (landing), events, dancers, invites, feedback, log
 

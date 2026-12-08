@@ -19,22 +19,10 @@ import { Tabs, usePathname, useRouter } from 'expo-router';
 import { GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useIsAdmin } from '../../features/admin/hooks';
+import { ADMIN_NAV, NAV, type NavItem } from '../../features/navigation/nav';
 import { MatchLiveBanner } from '../../features/live/matchLive';
+import { TourModal } from '../../features/tour/TourModal';
 import { useTheme } from '../../theme/ThemeProvider';
-
-const NAV = [
-  { name: 'swipe', href: '/swipe', label: 'The Floor' },
-  { name: 'events', href: '/events', label: 'The Season' },
-  { name: 'matches', href: '/matches', label: 'Dance Card' },
-  { name: 'profile', href: '/profile', label: 'Your Card' },
-  { name: 'settings', href: '/settings', label: 'Settings' },
-  { name: 'feedback', href: '/feedback', label: 'Feedback' },
-] as const;
-
-/** The admin-only last destination — 07 in the rail's numbering. */
-const ADMIN_NAV = { name: 'admin', href: '/admin', label: 'Admin' } as const;
-
-type NavItem = { name: string; href: string; label: string };
 
 /** The nav as this particular viewer sees it. */
 function useNav(): NavItem[] {
@@ -180,16 +168,22 @@ function TabBarButton({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected: focused }}
       style={styles.tabButton}
     >
+      {/* Two lines, not one: at phone width six or seven tabs share ~55-65px
+          each, and a single line cut "The Season" and "Dance Card" to
+          "THE SEAS…" / "DANCE CA…". Two-word labels now wrap at the space. */}
       <Text
-        numberOfLines={1}
+        numberOfLines={2}
         style={{
           fontFamily: fonts.condensedSemi,
           fontSize: fs(10),
-          letterSpacing: 1,
+          lineHeight: fs(12),
+          letterSpacing: 0.6,
           textTransform: 'uppercase',
+          textAlign: 'center',
           color: focused ? colors.brass : colors.ink2,
         }}
       >
@@ -265,6 +259,7 @@ export default function TabsLayout() {
         </View>
       </View>
       <MatchLiveBanner />
+      <TourModal />
     </View>
   );
 }
@@ -345,8 +340,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 9,
+    paddingTop: 7,
     paddingBottom: 4,
+    paddingHorizontal: 2,
   },
   tabRule: {
     width: 18,

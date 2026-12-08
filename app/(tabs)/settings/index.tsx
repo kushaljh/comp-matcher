@@ -11,6 +11,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../../../theme/components';
 import { TEXT_SCALES, useTheme, type ThemeMode } from '../../../theme/ThemeProvider';
 import { useSession } from '../../../features/auth/SessionProvider';
+import { requestTour } from '../../../features/tour/tourState';
 import { InvitesSection } from '../../../features/invites/InvitesSection';
 import { confirmAsync } from '../../../features/profile/confirm';
 import { useDeleteAccount, useSignOut } from '../../../features/profile/hooks';
@@ -206,6 +207,19 @@ export default function SettingsScreen() {
             Found a bug, or thought of something the app should do? The Feedback tab goes straight to
             the admins.
           </Hint>
+        </View>
+
+        <View style={styles.section}>
+          <SectionLabel>Tour</SectionLabel>
+          <View style={[styles.block, { backgroundColor: colors.fieldBg, borderRadius: radii.rSm }]}>
+            <Pressable onPress={requestTour} accessibilityRole="button" style={styles.row}>
+              <Text style={{ fontFamily: fonts.body, fontSize: fs(14.5), color: colors.ink }}>
+                Take the tour again
+              </Text>
+              <Text style={{ fontFamily: fonts.mono, fontSize: fs(12), color: colors.brass }}>→</Text>
+            </Pressable>
+          </View>
+          <Hint>A quick walk through each tab and what it is for.</Hint>
         </View>
 
         <View style={styles.section}>
